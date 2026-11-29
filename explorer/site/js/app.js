@@ -257,6 +257,7 @@ async function viewHome() {
   const figures = [[m.n_cells_analysed, "blood cells"], [donors, "donors"], [t.length, "datasets"], [m.cell_types.length, "cell types"]];
   const canvas = el("canvas", { class: "umap home", "aria-label": "UMAP of the atlas" });
   const umap = el("div", { class: "umapblock" });
+  let datasets;
   const pDE = el("canvas", { class: "previewumap", "aria-label": "Preview of Differential expression" });
   const pPW = el("div", { class: "previewplot" }), pCO = el("div", { class: "previewplot" });
   const card = (href, name, preview) => el("a", { class: "card", href },
@@ -271,7 +272,7 @@ async function viewHome() {
           location.hash = `#/gene/${encodeURIComponent(name)}`;
         })),
         el("div", { class: "figures" }, figures.map(([v, l]) => el("div", { class: "figure" }, el("div", { class: "num" }, v.toLocaleString("en-US")), el("div", { class: "lab" }, l)))),
-        table([
+        datasets = table([
           { key: "label", label: "Dataset", left: true, fmt: (v) => el("a", { href: SOURCES[v].url, target: "_blank", rel: "noopener" }, v) },
           { key: "disease", label: "Disease", left: true }, { key: "cases", label: "Cases" }, { key: "controls", label: "Controls" },
           { key: "cells_analysed", label: "Cells", fmt: (v) => v.toLocaleString("en-US") },
@@ -289,8 +290,21 @@ async function viewHome() {
   hm.setAttribute("class", "previewsvg"); hm.setAttribute("width", "100%"); hm.setAttribute("height", PREVIEW_H); hm.setAttribute("preserveAspectRatio", "none");
   pPW.replaceChildren(hm);
   pCO.replaceChildren(compositionSVG(comp, { width: 400, height: PREVIEW_H, labels: false }));
-  redraw = () => { cc.draw(); drawCategories(pDE, cells, cells.cellType, m.cell_type_colors); };
+  // the UMAP, square and right-aligned, ends level with the bottom edge of the datasets table: its size is measured
+  // once the page is laid out (the default size stays when the columns are stacked)
+  const box = datasets.children[0];
+  const fit = () => {
+    canvas.style.width = canvas.style.height = ""; cc.leg.style.maxWidth = "";
+    if (!box.getBoundingClientRect || !canvas.getBoundingClientRect) return;
+    const t = box.getBoundingClientRect(), c = canvas.getBoundingClientRect(), s = Math.round(t.bottom - c.top);
+    if (c.left >= t.right && s >= 200 && s < c.width) {
+      canvas.style.width = canvas.style.height = `${s}px`;
+      cc.leg.style.maxWidth = `${s}px`;
+    }
+  };
+  redraw = () => { fit(); cc.draw(); drawCategories(pDE, cells, cells.cellType, m.cell_type_colors); };
   redraw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (main.className === "home") redraw(); });
 }
 const PREVIEW_H = 154; // drawing height inside the 170 px preview area of a card (8 px padding above and below)
 
@@ -560,6 +574,7 @@ function compositionSVG(rows, { width = 760, height = null, labels = true } = {}
   const step = lim > 2 ? 1 : 0.5;
   const H = height || top + m.cell_types.length * rowH + bottom;
   const svg = sv("svg", { viewBox: `0 0 ${width} ${H}`, width: labels ? width : "100%", height: H, class: labels ? "plot" : "previewsvg", role: "img" });
+  svg.plotHeight = H; // from the top of the panels to the bottom of the axis
   m.cell_types.forEach((ct, i) => {
     const y = top + i * rowH + rowH / 2;
     if (labels) svg.append(sv("text", { x: left - 8, y: y + 4, "text-anchor": "end", "font-size": 11 }, ct));
@@ -608,7 +623,7 @@ async function viewComposition() {
   main.replaceChildren(el("h1", {}, "Cell-type composition"),
     el("div", { class: "controls" }, el("button", { onclick: () => downloadCSV("composition.csv", COMP_ALL, rows) }, "Download CSV")),
     el("div", { class: "cols composition" }, plot,
-      el("div", {}, table(cols, byCT, { limit: 50, compact: true, groups: [{ label: "", span: 1 }, ...names.map((k) => ({ label: k, span: 1, tip: TIPS.composition }))] }))));
+      el("div", {}, table(cols, byCT, { limit: 50, compact: true, height: compositionSVG(rows).plotHeight, groups: [{ label: "", span: 1 }, ...names.map((k) => ({ label: k, span: 1, tip: TIPS.composition }))] }))));
   redraw = drawPlot;
   drawPlot();
 }

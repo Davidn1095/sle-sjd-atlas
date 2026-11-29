@@ -1,5 +1,5 @@
 /* Sizes are set for a 1920 x 1080 screen at 100% zoom: one 1280 px container for the menu bar and every page. The
-   constants below are read by explorer/test_node.mjs (container, UMAP sizes, table row height, cell padding). */
+   constants below hold the layout's sizes (container, UMAP sizes, table row height, cell padding). */
 :root {
   --container: 1280px;
   --gap: 20px;
@@ -56,7 +56,8 @@ main.home { padding-top: 0; }
 .figures { display: flex; flex-wrap: wrap; gap: 12px 44px; margin: 22px 0 20px; }
 .figure .num { font-size: 26px; font-weight: 600; line-height: 1.15; }
 .figure .lab { font-size: 12px; color: var(--muted); }
-canvas.umap.home { width: var(--umap-home); height: var(--umap-home); max-width: 100%; border: 1px solid var(--line); }
+canvas.umap.home { width: var(--umap-home); height: var(--umap-home); max-width: 100%; border: 1px solid var(--line); margin-left: auto; }
+.umapblock .legendbox { margin-left: auto; } /* under the UMAP and as wide as it: the script sizes both to the datasets table */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
 .card { display: block; border: 1px solid var(--line); text-decoration: none; color: inherit; }
 .card:hover { border-color: #999; }
@@ -82,6 +83,10 @@ canvas.previewumap { width: 154px; height: 154px; display: block; }
 .tablekey .swatch.up { background: var(--up); } .tablekey .swatch.down { background: var(--down); }
 .cols.pathways { grid-template-columns: auto minmax(0, 1fr); }
 .cols.composition { grid-template-columns: minmax(0, 1fr) auto; }
+/* the composition table is as tall as the plot (the script sets the height); its rows scroll under the fixed header rows */
+.cols.composition .tablewrap { overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
+.cols.composition thead { position: sticky; top: 0; z-index: 1; background: #fff; }
+.cols.composition th { position: static; }
 .panelhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 4px; }
 h3.sub { margin: 12px 0 4px; }
 

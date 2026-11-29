@@ -9,15 +9,15 @@ Inputs (read only):
     indirect_gsea.tsv, table1.tsv). No result is recomputed: values are copied, renamed and, for SLE vs SjD composition,
     negated with the interval bounds swapped, as 08_figures.R does.
   SITE = explorer/site/ (HTML, CSS, JavaScript)
-Cells: the analysed cells (a manual label other than low quality or platelets), subsample of 50,000 drawn as the explorer's
-  size test did: strata cell type x dataset x condition, min(size, 30) per stratum, the rest in
+Cells: the analysed cells (a manual label other than low quality or platelets), subsample of 50,000 drawn by
+  strata of cell type x dataset x condition, min(size, 30) per stratum, the rest in
   proportion (largest remainder), numpy default_rng(42), drawn without replacement.
-Per-gene files data/genes/<gene index>.bin.gz, the size test's encoding, gzip level 9 of (little-endian):
+Per-gene files data/genes/<gene index>.bin.gz, gzip level 9 of (little-endian):
   uint32 n | float32 vmax | n x uint32 delta-encoded cell indices (into data/cells.bin.gz) | n x uint8 round(v / vmax * 255)
 data/cells.bin.gz: uint32 n | n x float32 UMAP_1 | n x float32 UMAP_2 | n x uint8 cell type | n x uint8 dataset |
   n x uint8 condition (codes index the lists in data/meta.json)
 data/*.json.gz: the results, column arrays
-Output: $OUT (default RUN/explorer_build): atlas_explorer_site.tar.gz (the site under atlas_explorer/), $OUT/build_manifest.tsv, $OUT/check_*.tsv
+Output: $OUT (default RUN/explorer_build): atlas_explorer_site.tar.gz (the site under atlas_explorer/), $OUT/build_manifest.tsv
 Usage: python build_data.py   (atlas container; one job, QOS short)
 """
 import datetime
@@ -134,7 +134,7 @@ with h5py.File(RUN / "atlas.h5ad", "r") as f:
             parts.append(b[w])
         log(f"rows {j}/{len(obs)}")
 M = sp.vstack(parts).tocsc()  # subsample cells (in the order of cells.bin.gz) x genes, float64 as in the atlas
-sp.save_npz(OUT / "subsample_X.npz", M.tocsr(), compressed=True)  # for the decoding check
+sp.save_npz(OUT / "subsample_X.npz", M.tocsr(), compressed=True)  # the subsample's values as stored in the atlas
 
 # --- per-gene files ---
 nz = np.zeros(len(genes), int)

@@ -1,4 +1,4 @@
-// Data loading and decoding for the atlas explorer. No DOM: the same module runs in the browser and in Node (tests).
+// Data loading and decoding for the atlas explorer. No DOM, so the same module can also run outside a browser.
 // File formats: see explorer/build_data.py.
 
 let fetcher = async (path) => {
@@ -7,7 +7,7 @@ let fetcher = async (path) => {
   return new Uint8Array(await r.arrayBuffer());
 };
 
-// Node tests replace the fetcher with one that reads files from disk.
+// The fetcher can be replaced, for example by one that reads the files from disk.
 export function setFetcher(fn) { fetcher = fn; }
 
 // gzip files are decompressed here unless the server already did (Content-Encoding): check the gzip magic bytes.
