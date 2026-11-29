@@ -1,15 +1,15 @@
-"""Build the data of the static atlas viewer and assemble the site into one archive. Not a pipeline step.
+"""Build the data of the static atlas explorer and assemble the site into one archive. Not a pipeline step.
 
 Inputs (read only):
-  RUN = $VIEWER_RUN, default out/py/atlas/02_integration: atlas.h5ad (obs, obsm X_umap, var, X = log1p of
+  RUN = $EXPLORER_RUN, default out/py/atlas/02_integration: atlas.h5ad (obs, obsm X_umap, var, X = log1p of
     library-size-normalised counts), 03_annotation/cells_manual_annotation.tsv.gz
   FIG_DATA = RUN/07_figures/data, the output of pipeline_py/07_figure_data.py for that run (make_figures.sh), the files
     08_figures.R builds the
     supplementary tables from (de_*, composition_*, reference_sensitivity.tsv, gsea_*, indirect.tsv.gz,
     indirect_gsea.tsv, table1.tsv). No result is recomputed: values are copied, renamed and, for SLE vs SjD composition,
     negated with the interval bounds swapped, as 08_figures.R does.
-  SITE = viewer/site/ (HTML, CSS, JavaScript)
-Cells: the analysed cells (a manual label other than low quality or platelets), subsample of 50,000 drawn as the viewer's
+  SITE = explorer/site/ (HTML, CSS, JavaScript)
+Cells: the analysed cells (a manual label other than low quality or platelets), subsample of 50,000 drawn as the explorer's
   size test did: strata cell type x dataset x condition, min(size, 30) per stratum, the rest in
   proportion (largest remainder), numpy default_rng(42), drawn without replacement.
 Per-gene files data/genes/<gene index>.bin.gz, the size test's encoding, gzip level 9 of (little-endian):
@@ -17,7 +17,7 @@ Per-gene files data/genes/<gene index>.bin.gz, the size test's encoding, gzip le
 data/cells.bin.gz: uint32 n | n x float32 UMAP_1 | n x float32 UMAP_2 | n x uint8 cell type | n x uint8 dataset |
   n x uint8 condition (codes index the lists in data/meta.json)
 data/*.json.gz: the results, column arrays
-Output: $OUT (default RUN/viewer_build): atlas_viewer_site.tar.gz (the site under atlas_viewer/), $OUT/build_manifest.tsv, $OUT/check_*.tsv
+Output: $OUT (default RUN/explorer_build): atlas_explorer_site.tar.gz (the site under atlas_explorer/), $OUT/build_manifest.tsv, $OUT/check_*.tsv
 Usage: python build_data.py   (atlas container; one job, QOS short)
 """
 import datetime
@@ -35,14 +35,14 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
-RUN = Path(os.environ.get("VIEWER_RUN", Path(__file__).resolve().parent.parent / "out/py/atlas/02_integration"))  # the final run
+RUN = Path(os.environ.get("EXPLORER_RUN", Path(__file__).resolve().parent.parent / "out/py/atlas/02_integration"))  # the final run
 FIG_DATA = RUN / "07_figures" / "data"  # make_figures.sh output for that run
 SITE = Path(__file__).resolve().parent / "site"
-OUT = Path(os.environ.get("VIEWER_OUT", RUN / "viewer_build"))
+OUT = Path(os.environ.get("EXPLORER_OUT", RUN / "explorer_build"))
 OUT.mkdir(parents=True, exist_ok=True)
 N_CELLS, MIN_PER_STRATUM, SEED = 50_000, 30, 42
 EXCLUDED = ("low quality", "platelets")
-ROOT = "atlas_viewer"
+ROOT = "atlas_explorer"
 
 # display names and colours of the manuscript figures (pipeline_py/08_figures.R)
 CT_ORDER = ["Naive CD4 T", "Memory CD4 T", "Regulatory T", "Naive CD8 T", "CD8 effector memory T", "CD8 effector T (TEMRA)",
@@ -212,7 +212,7 @@ for p in sorted(SITE.rglob("*")):
     if p.is_file():
         files[p.relative_to(SITE).as_posix()] = p.read_bytes()
 manifest = []
-with tarfile.open(OUT / "atlas_viewer_site.tar.gz", "w:gz", compresslevel=6) as tar:
+with tarfile.open(OUT / "atlas_explorer_site.tar.gz", "w:gz", compresslevel=6) as tar:
     for path in sorted(files):
         ti = tarfile.TarInfo(f"{ROOT}/{path}")
         ti.size, ti.mtime, ti.mode = len(files[path]), 0, 0o644
@@ -220,5 +220,5 @@ with tarfile.open(OUT / "atlas_viewer_site.tar.gz", "w:gz", compresslevel=6) as 
         manifest.append({"path": path, "bytes": len(files[path])})
 m = pd.DataFrame(manifest)
 m.to_csv(OUT / "build_manifest.tsv", sep="\t", index=False)
-log(f"site: {len(m)} files, {m.bytes.sum() / 1e6:.1f} MB; archive {(OUT / 'atlas_viewer_site.tar.gz').stat().st_size / 1e6:.1f} MB")
+log(f"site: {len(m)} files, {m.bytes.sum() / 1e6:.1f} MB; archive {(OUT / 'atlas_explorer_site.tar.gz').stat().st_size / 1e6:.1f} MB")
 log("done")

@@ -1,5 +1,5 @@
 /* Sizes are set for a 1920 x 1080 screen at 100% zoom: one 1280 px container for the menu bar and every page. The
-   constants below are read by viewer/test_node.mjs (container, UMAP sizes, table row height, cell padding). */
+   constants below are read by explorer/test_node.mjs (container, UMAP sizes, table row height, cell padding). */
 :root {
   --container: 1280px;
   --gap: 20px;

@@ -1,5 +1,5 @@
-// Data loading and decoding for the atlas viewer. No DOM: the same module runs in the browser and in Node (tests).
-// File formats: see viewer/build_data.py.
+// Data loading and decoding for the atlas explorer. No DOM: the same module runs in the browser and in Node (tests).
+// File formats: see explorer/build_data.py.
 
 let fetcher = async (path) => {
   const r = await fetch(path);

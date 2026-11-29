@@ -4,9 +4,9 @@ Code for the analyses in "A computational framework for cell-type-resolved compa
 
 Public single-cell RNA-seq datasets of peripheral blood mononuclear cells from systemic lupus erythematosus (SLE) and Sjögren's disease (SjD), each with its own healthy controls, are integrated into one atlas. Cell-type composition, gene expression and pathway enrichment are compared between each disease and its controls and between the two diseases.
 
-## Viewer
+## Explorer
 
-The results can be browsed at https://davidn1095.github.io/sle-sjd-atlas/: gene expression on the UMAP, differential expression per cell type, pathway enrichment and cell-type composition. Its code is in `viewer/` (see `viewer/README.md`); the built site is published on the `gh-pages` branch.
+The results can be browsed with the atlas explorer at https://davidn1095.github.io/sle-sjd-atlas/: gene expression on the UMAP, differential expression per cell type, pathway enrichment and cell-type composition. Its code is in `explorer/` (see `explorer/README.md`); the built site is published on the `gh-pages` branch.
 
 ## Data
 

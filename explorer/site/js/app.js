@@ -1,4 +1,4 @@
-// Atlas viewer: views and drawing. Data formats and decoding: data.js; data build: viewer/build_data.py.
+// Atlas explorer: views and drawing. Data formats and decoding: data.js; data build: explorer/build_data.py.
 import { loadBytes, loadJSON, parseCells, parseGene, rowsOf } from "./data.js";
 
 const main = document.getElementById("main");
