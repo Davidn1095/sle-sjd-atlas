@@ -9,7 +9,7 @@
 # ~ batch + sex + condition (inferred sex; batch = dataset, or Perez's processing cohort), batch dropped when only one is
 # present. All donors only (the
 # women-only check was dropped on 2026-11-02).
-# Usage: python 04_differential_expression.py   (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration)
+# Usage: python 04_differential_expression.py   (PIPELINE_OUT and ATLAS_RUN=<folder of 02_integration.py> must be set: no default run)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/atlas.h5ad (layer "counts"; obs donor_id, dataset, condition, inferred_sex)
 #        and 03_annotation/cells_manual_annotation.tsv.gz (manual cell-type labels)
 # Output: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/04_differential_expression/<contrast>/all/
@@ -33,7 +33,8 @@ import pandas as pd
 import pertpy as pt
 import scanpy as sc
 
-from config import DATASETS, OUT_ROOT, batch_of, excluded_labels, log  # CHANGED: pipeline paths; labels left out; batch
+from config import DATASETS, OUT_ROOT, batch_of, excluded_labels, log, run_required  # CHANGED: pipeline paths; labels left out; batch
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 import rpy2.robjects as ro  # CHANGED: edgeR::filterByExpr with the design (cell 51)
 from rpy2.robjects import numpy2ri, pandas2ri  # CHANGED: as above
 from rpy2.robjects.conversion import localconverter  # CHANGED: as above
@@ -42,7 +43,7 @@ ro.r("suppressMessages(library(edgeR))")  # CHANGED: as above
 
 # CHANGED: lamindb (ln.connect, ln.track) removed
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: pipeline input
+run = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: pipeline input
 out_root = run / "04_differential_expression"  # CHANGED: pipeline output
 
 

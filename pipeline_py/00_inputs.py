@@ -24,7 +24,7 @@ counted; n_called is Cell Ranger's called-cell count. Their earlier deposited-ma
 removed so that it cannot be used by mistake; so is GSE157278's (excluded; a public-FASTQ
 dataset, which would go through Cell Ranger if it were included again).
 
-Usage: python 00_inputs.py <dataset>
+Usage: python 00_inputs.py <dataset>   (PIPELINE_OUT must be set: no default run)
 """
 import gzip
 import os
@@ -37,7 +37,8 @@ import pandas as pd
 import scipy.io
 import scipy.sparse as sp
 
-from config import DATA_ROOT, DEV_ROOT, INPUT_ROOT, REF_DIR, log, write_10x_h5
+from config import DATA_ROOT, DEV_ROOT, INPUT_ROOT, REF_DIR, log, run_required, write_10x_h5
+run_required("PIPELINE_OUT")  # no default run (config.py)
 
 REPO = Path(os.environ.get("ATLAS_ROOT", Path(__file__).resolve().parent.parent))
 RAW = {

@@ -7,8 +7,9 @@
 # The notebooks' code cells are copied in order; every changed line carries a "# CHANGED:" comment with the reason.
 # Plot and display cells are left out, as marked. The book has no code for sex inference or gene exclusion: that part is
 # new, and marked as such.
-# Usage: python 02_integration.py   (ATLAS_DATASETS=a,b,c and ATLAS_RUN=<folder> for a subset run, e.g. a code test)
-# Output: $PIPELINE_OUT/py/atlas/02_integration/: atlas.h5ad (all kept genes; layers counts and logcounts; obsm X_pca,
+# Usage: python 02_integration.py   (PIPELINE_OUT and ATLAS_RUN=<output folder> must be set: no default run;
+#        ATLAS_DATASETS=a,b,c for a subset run, e.g. a code test)
+# Output: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/: atlas.h5ad (all kept genes; layers counts and logcounts; obsm X_pca,
 #   X_umap_unintegrated, X_scVI, X_umap; leiden clusterings), scvi_model/, donor_sex.tsv, confounding.tsv,
 #   excluded_genes.tsv, genes.tsv, markers_unshared.h5ad (curated markers not measured by every dataset, for 03),
 #   curated_markers_status.tsv (whether each curated marker is in the atlas, kept apart, excluded, under 20 cells or not measured)
@@ -36,7 +37,8 @@ import scanpy as sc
 import scvi
 
 import scipy.sparse as sp  # CHANGED: markers kept apart
-from config import DATASETS, DEV_ROOT, INPUT_ROOT, OUT_ROOT, curated_markers, dataset_dir, log  # CHANGED: pipeline paths
+from config import DATASETS, DEV_ROOT, INPUT_ROOT, OUT_ROOT, curated_markers, dataset_dir, log, run_required  # CHANGED: pipeline paths
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 
 # CHANGED: %load_ext rpy2.ipython, anndata2ri.set_ipython_converter(), ln.connect, ln.track removed (not used here)
 # --- integration cell 15 (%%R library(Seurat)) left out: not used ---
@@ -44,7 +46,7 @@ from config import DATASETS, DEV_ROOT, INPUT_ROOT, OUT_ROOT, curated_markers, da
 scvi.settings.seed = 0  # CHANGED: the book sets no seed (scvi-tools default None); seed 0 for reproducibility
 import os  # CHANGED: optional subset and output folder, for code tests
 RUN_DATASETS = [d for d in os.environ.get("ATLAS_DATASETS", ",".join(DATASETS.dataset)).split(",") if d]  # CHANGED: as above
-out = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: pipeline output
+out = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: pipeline output
 out.mkdir(parents=True, exist_ok=True)  # CHANGED: as above
 
 # ===== not in the book: sex inference, then gene exclusion and the merge of the samples =====

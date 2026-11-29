@@ -1,6 +1,7 @@
 # Data of every figure and table, main and supplementary, drawn by
 # 08_figures.R, which reads nothing else. Not a pipeline step and not a notebook port.
-# Usage: run by make_figures.sh (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration; FIG_DATA=<folder>
+# Usage: run by make_figures.sh (PIPELINE_OUT and ATLAS_RUN default to out/ and 02_integration,
+#        since this script only reads results; FIG_DATA=<folder>
 #        writes elsewhere than the default output folder)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/: atlas.h5ad (obs, X_umap, X_umap_unintegrated, X), markers_unshared.h5ad,
 #        03_annotation/cells_manual_annotation.tsv.gz, 04_differential_expression/, 04b_percohort_de/, 05_composition/,
@@ -52,9 +53,9 @@ from rpy2.robjects import pandas2ri
 from rpy2.robjects.conversion import localconverter
 from scipy.stats import false_discovery_control, norm
 
-from config import DATASETS, OUT_ROOT, PIPELINE_DIR, SUPP_DOTPLOT_MARKERS, dataset_dir, excluded_labels, log
+from config import DATASETS, FINAL_ATLAS_RUN, OUT_ROOT, PIPELINE_DIR, SUPP_DOTPLOT_MARKERS, dataset_dir, excluded_labels, log
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")
+run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", FINAL_ATLAS_RUN)
 out = Path(os.environ.get("FIG_DATA", run / "07_figures" / "data"))
 out.mkdir(parents=True, exist_ok=True)
 rcb.consolewrite_warnerror = lambda s: None

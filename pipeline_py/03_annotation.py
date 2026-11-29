@@ -6,7 +6,7 @@
 #   annotation here) and the large-language-model section are not ported.
 # The notebook's code cells are copied in order; every changed line carries a "# CHANGED:" comment with the reason. Plots
 # are written to files instead of displayed.
-# Usage: python 03_annotation.py            (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration)
+# Usage: python 03_annotation.py            (PIPELINE_OUT and ATLAS_RUN=<folder of 02_integration.py> must be set: no default run)
 #        python 03_annotation.py --apply    (only applies the filled-in manual annotation; no recomputation)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/atlas.h5ad (02_integration.py: scVI neighbours and UMAP, X = log1p of
 #   counts normalised by library size, layer "counts")
@@ -22,7 +22,8 @@ import os  # CHANGED: run folder, model folder and the --apply mode
 import sys  # CHANGED: as above (the notebook imports it for the reference-mapping section)
 from pathlib import Path  # CHANGED: kept from the notebook; used for output paths
 
-from config import DEV_ROOT, OUT_ROOT, PIPELINE_DIR, REF_DIR, curated_markers, log  # CHANGED: pipeline paths
+from config import DEV_ROOT, OUT_ROOT, PIPELINE_DIR, REF_DIR, curated_markers, log, run_required  # CHANGED: pipeline paths
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 
 os.environ["CELLTYPIST_FOLDER"] = str(DEV_ROOT / "reference" / "celltypist")  # CHANGED: models stored once, read at import
 
@@ -67,7 +68,7 @@ warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
 # --- cell 9 ---
 sc.set_figure_params(figsize=(5, 5))
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: input is the output of 02_integration.py
+run = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: input is the output of 02_integration.py
 out = run / "03_annotation"  # CHANGED: tables and figures instead of an annotated h5ad
 fig = out / "figures"  # CHANGED: as above
 fig.mkdir(parents=True, exist_ok=True)  # CHANGED: as above

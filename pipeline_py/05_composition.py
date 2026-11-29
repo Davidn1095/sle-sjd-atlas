@@ -8,7 +8,7 @@
 # cohort), condition levels control, SLE and SjD,
 # reference cell type cDC2; fitted with base level control (SLE vs control, SjD vs control) and with base level SLE
 # (SjD vs SLE, the adjusted indirect comparison).
-# Usage: python 05_composition.py   (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration;
+# Usage: python 05_composition.py   (PIPELINE_OUT and ATLAS_RUN=<folder of 02_integration.py> must be set: no default run;
 #   SCCODA_BASES=control or SLE runs one of the two fits, default both)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/atlas.h5ad (obs only: donor_id, sample_id, dataset, condition) and
 #        03_annotation/cells_manual_annotation.tsv.gz (manual cell-type labels)
@@ -37,12 +37,13 @@ import numpy as np
 import pandas as pd
 import pertpy as pt
 
-from config import OUT_ROOT, batch_of, excluded_labels, log  # CHANGED: pipeline paths; labels left out; batch
+from config import OUT_ROOT, batch_of, excluded_labels, log, run_required  # CHANGED: pipeline paths; labels left out; batch
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 
 # CHANGED: lamindb, mudata, scanpy, schist, scvi and seaborn not imported: used only by the notebook's data loading,
 # tascCODA and Milo sections, which are not ported; ln.connect and ln.track removed
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: pipeline input
+run = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: pipeline input
 out_root = run / "05_composition"  # CHANGED: pipeline output
 
 

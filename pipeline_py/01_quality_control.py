@@ -4,7 +4,8 @@
 # same file at book HEAD dd6eb86, 2026-10-19). The notebook's code cells are copied in order; every
 # changed line carries a "# CHANGED:" comment with the reason. Plot-only cells (18, 26, 29) and the
 # lamindb cells (9, 66) are left out, as marked where they would be.
-# Usage: python 01_quality_control.py <dataset> [--stage qc | library [i] | merge]  (no --stage: all three in one process;
+# Usage: python 01_quality_control.py <dataset> [--stage qc | library [i] | merge]  (PIPELINE_OUT must be set: no default
+#        run; no --stage: all three in one process;
 #   stages: see the driver below)
 # Output: $PIPELINE_OUT/py/datasets/<dataset>/01_quality_control/: cells.tsv (every labelled cell,
 #   its metrics and the outcome of each filter), libraries.tsv, samples/<sample>.h5ad
@@ -26,7 +27,8 @@ from scipy.special import logit
 from scipy.stats import median_abs_deviation
 
 import sys  # CHANGED: dataset given on the command line
-from config import DATASETS, DBL_RATE_PER_1K, INPUT_ROOT, REF_DIR, dataset_dir, log  # CHANGED: pipeline paths
+from config import DATASETS, DBL_RATE_PER_1K, INPUT_ROOT, REF_DIR, dataset_dir, log, run_required  # CHANGED: pipeline paths
+run_required("PIPELINE_OUT")  # no default run (config.py)
 
 # Suppress verbose logging from Scanpy
 sc.settings.verbosity = 0

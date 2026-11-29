@@ -3,9 +3,11 @@ container (cellsnp-lite 1.2.3 and vireoSNP 0.5.9 are in the image):
 
 1. Genotypes of one Cell Ranger library (one job per library; 16 CPUs, about 1-3.5 h, mostly cellsnp-lite):
    cellsnp-lite on the library's BAM at the 1000 Genomes SNPs (allele frequency >= 5%, GRCh38), over the cells Cell Ranger
-   called, then vireo once per donor number N. Input: $DATA_ROOT/SjD/GSE253568/cellranger/<library>/ (cellranger.sh with
-   CREATE_BAM=true). Output: $PIPELINE_OUT/genotype/GSE253568/<library>/ (barcodes.tsv.gz, cellsnp/, vireo_N<N>/,
-   vireo_N<N>.log). Libraries: capture1_well1 and capture2-5.
+   called, then vireo once per donor number N. Input: the BAM in $DATA_ROOT/SjD/GSE253568/cellranger/<library>/
+   (cellranger.sh with CREATE_BAM=true) and the called cells from $DATA_ROOT/SjD/GSE253568/cellranger/<library>/
+   filtered_feature_bc_matrix.h5 (the copy 00_inputs.py reads, byte-identical to Cell Ranger's).
+   Output: $PIPELINE_OUT/genotype/GSE253568/<library>/ (barcodes.tsv.gz, cellsnp/, vireo_N<N>/, vireo_N<N>.log).
+   Libraries: capture1_well1 and capture2-5.
 2. Labels (seconds): among the cells the authors deposited with a hashtag label, a cell keeps that label only when vireo
    assigns it to the same donor; it is removed when vireo leaves it unassigned, assigns another donor or calls a doublet,
    and when our Cell Ranger run does not call it (not genotyped). Cells vireo assigns that the authors did not deposit are
@@ -20,6 +22,7 @@ container (cellsnp-lite 1.2.3 and vireoSNP 0.5.9 are in the image):
 
 Usage: python 00_genotype.py <library> [N ...]   part 1 for one library; N defaults to 1 2 3 4 5
        python 00_genotype.py labels             part 2, after part 1 for every library
+       (PIPELINE_OUT must be set: no default run; the labels are written under it)
 """
 import gzip
 import os
@@ -32,15 +35,17 @@ from pathlib import Path
 import h5py
 import pandas as pd
 
-from config import DATA_ROOT, DEV_ROOT, log
+from config import DATA_ROOT, DEV_ROOT, log, run_required
+run_required("PIPELINE_OUT")  # no default run (config.py)
 
-CR = DATA_ROOT / "SjD" / "GSE253568" / "cellranger"
+CR = DATA_ROOT / "SjD" / "GSE253568" / "cellranger"  # <library>/possorted_genome_bam.bam
 GT = DEV_ROOT / "genotype" / "GSE253568"
 # 1000 Genomes phase 3 SNPs with allele frequency >= 5% on GRCh38, as cellsnp-lite distributes them
 PANEL = Path(os.environ.get("SNP_PANEL", REPO / "refdata" / "genome1K.phase3.SNP_AF5e2.chr1toX.GRCh38.vcf.gz"))
 THREADS = 16
 REPO = Path(os.environ.get("ATLAS_ROOT", Path(__file__).resolve().parent.parent))
 RAW = DATA_ROOT / "SjD/GSE253568"
+CALLED = RAW / "cellranger"  # <library>/filtered_feature_bc_matrix.h5, the copy 00_inputs.py reads
 GENO_DIR = {"capture1": "capture1_well1"}  # capture1: the deposited GEM well only
 KEEP = ["agree"]  # intersection rule (2026-11-02)
 
@@ -51,8 +56,8 @@ def genotype(lib, n_list):
     log(subprocess.run(["cellsnp-lite", "--version"], capture_output=True, text=True).stdout.strip())
     import vireoSNP
     log("vireoSNP", vireoSNP.__version__)
-    # barcode list: the cells Cell Ranger called, from the filtered .h5
-    with h5py.File(cr / "filtered_feature_bc_matrix.h5", "r") as f:
+    # barcode list: the cells Cell Ranger called, from the filtered .h5 (data/ copy, byte-identical to Cell Ranger's)
+    with h5py.File(CALLED / lib / "filtered_feature_bc_matrix.h5", "r") as f:
         bc = f["matrix/barcodes"][:].astype(str)
     with gzip.open(gt / "barcodes.tsv.gz", "wt") as f:
         f.write("\n".join(bc) + "\n")

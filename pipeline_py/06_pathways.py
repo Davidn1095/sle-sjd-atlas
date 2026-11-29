@@ -8,7 +8,7 @@
 # GSEA: fgsea (Bioconductor; fgseaMultilevel with its defaults, through rpy2) instead of decoupler's dc.mt.gsea.
 # Multiple testing: Benjamini-Hochberg across all cell type x gene set tests of each contrast together, instead of within
 # each cell type.
-# Usage: python 06_pathways.py   (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration)
+# Usage: python 06_pathways.py   (PIPELINE_OUT and ATLAS_RUN=<folder of 02_integration.py> must be set: no default run)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/04_differential_expression/<contrast>/all/de_all_cell_types.tsv
 # Output: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/06_pathways/<contrast>/: gsea.tsv (cell type, gene set, score, p-value,
 #   adjusted p-value, log2err), figures/barplot_<cell type>.png; 06_pathways/fgsea_settings.txt (fgsea version, seed)
@@ -45,7 +45,8 @@ from rpy2.robjects import pandas2ri  # CHANGED: as above
 from rpy2.robjects.conversion import localconverter  # CHANGED: as above
 from scipy.stats import false_discovery_control  # CHANGED: Benjamini-Hochberg across all tests of a contrast
 
-from config import OUT_ROOT, PIPELINE_DIR, log  # CHANGED: pipeline paths
+from config import OUT_ROOT, PIPELINE_DIR, log, run_required  # CHANGED: pipeline paths
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 
 # CHANGED: lamindb (ln.connect, ln.track) and squidpy not imported: squidpy is not used by the GSEA part
 
@@ -55,7 +56,7 @@ rcb.logger.setLevel(logging.ERROR)  # CHANGED: as in 01_quality_control.py
 ro.r("suppressMessages(library(fgsea))")  # CHANGED: fgsea instead of dc.mt.gsea, see cell 50
 FGSEA_SEED = 42  # CHANGED: seed of R's random number generator, set before every fgsea call (see cell 50)
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: pipeline input
+run = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: pipeline input
 out_root = run / "06_pathways"  # CHANGED: pipeline output
 
 

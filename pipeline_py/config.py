@@ -2,6 +2,7 @@
 (theislab/single-cell-best-practices, book commit dd6eb86, 2026-10-19). Per-library inputs are written by
 00_inputs.py to $PIPELINE_OUT/input/<dataset>/ (layout in its docstring)."""
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,21 @@ import pandas as pd
 
 PIPELINE_DIR = Path(__file__).resolve().parent
 REPO = Path(os.environ.get("ATLAS_ROOT", PIPELINE_DIR.parent))
-DEV_ROOT = Path(os.environ.get("PIPELINE_OUT", REPO / "out"))  # outputs
+# The pipeline steps (00-06, 02b, 04b, 05b) have no default run: each calls run_required() and stops unless the
+# variables it uses are set. Only the figure scripts, which only read results, default to the final run.
+FINAL_PIPELINE_OUT = str(REPO / "out")
+FINAL_ATLAS_RUN = "02_integration"
+
+
+def run_required(*names):
+    """Stop unless the environment variables `names` (PIPELINE_OUT, ATLAS_RUN) are set."""
+    missing = [n for n in names if not os.environ.get(n)]
+    if missing:
+        sys.exit(f"set {' and '.join(missing)}: the pipeline steps have no default run "
+                 f"(final run: PIPELINE_OUT={FINAL_PIPELINE_OUT} ATLAS_RUN={FINAL_ATLAS_RUN})")
+
+
+DEV_ROOT = Path(os.environ.get("PIPELINE_OUT", FINAL_PIPELINE_OUT))  # the default serves the figure scripts only
 INPUT_ROOT = DEV_ROOT / "input"
 OUT_ROOT = DEV_ROOT / "py"
 REF_DIR = Path(os.environ.get("REF_DIR", REPO / "refdata" / "refdata-gex-GRCh38-2024-A"))  # Cell Ranger reference

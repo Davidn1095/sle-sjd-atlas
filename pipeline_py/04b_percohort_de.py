@@ -8,7 +8,7 @@
 # terms that have one level in the dataset: ~ batch + sex + condition, where batch remains only in Perez (its processing
 # cohorts Perez_1-4). Then, per disease, cell type and gene, a fixed-effect (inverse-variance) meta-analysis of the
 # per-cohort log2FC with Cochran's Q and I^2, compared with step 04's joint model.
-# Usage: python 04b_percohort_de.py   (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration; after step 04)
+# Usage: python 04b_percohort_de.py   (PIPELINE_OUT and ATLAS_RUN=<folder of 02_integration.py> must be set: no default run; after step 04)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/atlas.h5ad (layer "counts"), 03_annotation/cells_manual_annotation.tsv.gz,
 #        04_differential_expression/<contrast>/all/de_all_cell_types.tsv (joint model)
 # Output: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/04b_percohort_de/
@@ -32,7 +32,8 @@ import pandas as pd
 import pertpy as pt
 from scipy import stats  # CHANGED: meta-analysis
 
-from config import DATASETS, OUT_ROOT, batch_of, excluded_labels, log  # CHANGED: pipeline paths; labels left out; batch
+from config import DATASETS, OUT_ROOT, batch_of, excluded_labels, log, run_required  # CHANGED: pipeline paths; labels left out; batch
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 import rpy2.robjects as ro  # CHANGED: edgeR::filterByExpr with the design (cell 51)
 from rpy2.robjects import numpy2ri, pandas2ri  # CHANGED: as above
 from rpy2.robjects.conversion import localconverter  # CHANGED: as above
@@ -41,7 +42,7 @@ ro.r("suppressMessages(library(edgeR))")  # CHANGED: as above
 
 # CHANGED: lamindb (ln.connect, ln.track) removed
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: pipeline input
+run = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: pipeline input
 out = run / "04b_percohort_de"  # CHANGED: pipeline output
 out.mkdir(parents=True, exist_ok=True)  # CHANGED: as above
 ncpu = len(os.sched_getaffinity(0))  # CHANGED: the job's CPUs (step 04, cell 58)

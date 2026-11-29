@@ -1,4 +1,4 @@
-# comparative-scrnaseq-pipeline
+# sle-sjd-atlas
 
 Code for the analyses in "A computational framework for cell-type-resolved comparative transcriptomics of systemic lupus erythematosus and Sjögren's disease" (Núñez-Nepomuceno et al., in preparation).
 

@@ -12,7 +12,7 @@
 # Usage: python 05b_reference_sensitivity.py <base> <reference>   one fit; base control or SLE, the reference with "_" for
 #        spaces (e.g. Regulatory_T); one Slurm job per fit (QOS short)
 #        python 05b_reference_sensitivity.py --summary              after the 12 fits
-#        (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration)
+#        (PIPELINE_OUT and ATLAS_RUN=<folder of 02_integration.py> must be set: no default run)
 # Input: as step 05 (atlas.h5ad obs, 03_annotation/cells_manual_annotation.tsv.gz)
 # Output: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/05b_reference_sensitivity/
 #   base_<base>__<reference>.tsv   effects of every condition covariate of the fit (pertpy's table, SD from the samples,
@@ -44,11 +44,12 @@ import pertpy as pt
 import numpyro.infer.mcmc as numpyro_mcmc  # CHANGED: divergences are collected (see below)
 from numpyro.diagnostics import effective_sample_size, split_gelman_rubin  # CHANGED: sampler diagnostics
 
-from config import OUT_ROOT, batch_of, excluded_labels, log  # CHANGED: pipeline paths; labels left out; batch
+from config import OUT_ROOT, batch_of, excluded_labels, log, run_required  # CHANGED: pipeline paths; labels left out; batch
+run_required("PIPELINE_OUT", "ATLAS_RUN")  # no default run (config.py)
 
 # CHANGED: lamindb, mudata, scanpy, schist, scvi and seaborn not imported (see step 05); ln.connect and ln.track removed
 
-run = OUT_ROOT / "atlas" / os.environ.get("ATLAS_RUN", "02_integration")  # CHANGED: pipeline input
+run = OUT_ROOT / "atlas" / os.environ["ATLAS_RUN"]  # CHANGED: pipeline input
 out = run / "05b_reference_sensitivity"  # CHANGED: pipeline output
 out.mkdir(parents=True, exist_ok=True)  # CHANGED: as above
 REFERENCES = ["cDC2", "Regulatory T", "Non-classical monocytes", "NK", "CD8 effector memory T", "pDC"]  # CHANGED: see header
