@@ -302,7 +302,7 @@ gsea <- rbindlist(list(read_ct(file.path(DATA, "gsea_SLE_vs_control.tsv"))[, `:=
 # =============================================================================
 # Table 1: datasets
 # =============================================================================
-ACCESSION <- c("Perez" = "GEO GSE174188; CELLxGENE 436154da", "GSE135779_adult" = "GEO GSE135779 (adult arm)",
+ACCESSION <- c("Perez" = "GEO GSE174188; Human Cell Atlas; CELLxGENE", "GSE135779_adult" = "GEO GSE135779 (adult arm)",
                "GSE253568" = "GEO GSE253568", "GSE316482" = "GEO GSE316482*", "HRA003613" = "GSA-Human HRA003613; Zenodo 10884425")
 # Reference: the publication's citation number (Vancouver), in order of first citation in manuscript/main.tex (perez2022,
 # neharbelaid2020, mcdermott2025, xiang2023; checked 2026-11-30): change them when the citations of main.tex change.
@@ -318,7 +318,7 @@ tab <- rbind(tab, data.frame(`Repository/accession` = "Total", Disease = NA, Cas
 write_table(tab, file.path(TABLE_OUT, "table1.xlsx"), "Table 1", "Table 1. scRNA-seq datasets of the atlas",
             c("Cases and controls are donors; cells are those of the atlas, after quality control and the removal of low-quality and platelet clusters.",
               "* Deposited counts include intronic reads; the other datasets count exonic reads only."),
-            int_cols = c("Cases", "Controls", "Cells", "Median genes per cell"), widths = c(36, 9, 8, 9, 14, 21, 17))
+            widths = c(36, 9, 8, 9, 14, 21, 17))  # no int_cols: no thousands separators, as in main.tex
 
 # =============================================================================
 # Supplementary tables
