@@ -303,7 +303,8 @@ gsea <- rbindlist(list(read_ct(file.path(DATA, "gsea_SLE_vs_control.tsv"))[, `:=
 # Table 1: datasets
 # =============================================================================
 ACCESSION <- c("Perez" = "GEO GSE174188; Human Cell Atlas; CELLxGENE", "GSE135779_adult" = "GEO GSE135779 (adult arm)",
-               "GSE253568" = "GEO GSE253568", "GSE316482" = "GEO GSE316482*", "HRA003613" = "GSA-Human HRA003613; Zenodo 10884425")
+               "GSE253568" = "GEO GSE253568; Sequence Read Archive", "GSE316482" = "GEO GSE316482*",
+               "HRA003613" = "GSA-Human HRA003613; Zenodo 10884425")
 # Reference: the publication's citation number (Vancouver), in order of first citation in manuscript/main.tex (perez2022,
 # neharbelaid2020, mcdermott2025, xiang2023; checked 2026-11-30): change them when the citations of main.tex change.
 # GSE316482 has no publication.

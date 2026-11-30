@@ -24,12 +24,12 @@ const diseaseColour = (d) => S.meta.condition_colors[S.meta.conditions.indexOf(d
 const isDiseases = (contrast) => contrast === "SLE vs SjD";
 const scaleOf = (contrast) => (isDiseases(contrast) ? [diseaseColour("SjD"), diseaseColour("SLE")] : [NEG, POS]); // [negative end, positive end]
 const shadeOf = (contrast, v) => (isDiseases(contrast) ? (v > 0 ? "hsle" : "hsjd") : v > 0 ? "up" : "down");      // cell shading
-const SOURCES = {
-  GSE174188: { url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174188", ref: "Perez et al. 2022", doi: "10.1126/science.abf1970" },
+const SOURCES = { // url: where the data used can be obtained
+  GSE174188: { url: "https://explore.data.humancellatlas.org/projects/9fc0064b-84ce-40a5-a768-e6eb3d364ee0", ref: "Perez et al. 2022", doi: "10.1126/science.abf1970" },
   GSE135779: { url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135779", ref: "Nehar-Belaid et al. 2020", doi: "10.1038/s41590-020-0743-0" },
   GSE253568: { url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE253568", ref: "McDermott et al. 2025", doi: "10.1016/j.jaut.2025.103419" },
   GSE316482: { url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE316482", ref: "GEO record only", doi: null },
-  HRA003613: { url: "https://ngdc.cncb.ac.cn/gsa-human/browse/HRA003613", ref: "Xiang et al. 2023", doi: "10.1016/j.isci.2023.107943" },
+  HRA003613: { url: "https://zenodo.org/records/10884425", ref: "Xiang et al. 2023", doi: "10.1016/j.isci.2023.107943" },
 };
 
 // ---------- small helpers ----------
