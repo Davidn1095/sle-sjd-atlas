@@ -1,14 +1,14 @@
 #!/usr/bin/env Rscript
 # Every figure and table of the paper, main and supplementary, from the data 07_figure_data.py prepares; it reads
 # nothing else. Not a pipeline step and not a notebook port. Style: theme_nature(), panel_title(), the bar conventions
-# (BAR_RADIUS, stack_outline()), the coloured facet strips (class_strips()) and the heatmap layout, sized for the Springer
-# Nature artwork guide (175 mm wide, text 5-7 pt). Fig 1 is TikZ (fig1_pipeline.tex).
+# (BAR_RADIUS, stack_outline()), the coloured facet strips (class_strips()) and the heatmap layout, 170 mm wide, text
+# 5-7 pt. Fig 1 is TikZ (fig1_pipeline.tex).
 # Usage: run by make_figures.sh (ATLAS_RUN=<folder of 02_integration.py>, default 02_integration; FIG_DRAFT=1 adds a
 #        DRAFT mark)
 # Input: $FIG_DATA, default $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/07_figures/data/ (07_figure_data.py)
 # Output, overwritten on each run:
 #   manuscript/figures/ ($FIG_OUT)        fig2_atlas.pdf, fig3_de.pdf, fig4_pathways.pdf
-#   manuscript/tables/ ($TABLE_OUT)       table1.xlsx
+#   manuscript/tables/ ($TABLE_OUT)       table1.xlsx (the values of Table 1)
 #   manuscript/supplementary/ ($SUPP_OUT) one Excel workbook per table, flat values with a title row:
 #     supp_table_qc.xlsx           cells per dataset after each quality-control filter
 #     supp_table_composition.xlsx  scCODA joint model, the three contrasts, with the references credible with
@@ -38,10 +38,10 @@ log_msg <- function(...) cat(format(Sys.time(), "[%Y-%m-%d %H:%M:%S]"), ..., "\n
 pdf(NULL)  # null default device: plot measurements otherwise write Rplots.pdf into the working directory (the repo)
 
 # =============================================================================
-# Style (Springer Nature artwork guide)
+# Style
 # =============================================================================
-FIG_WIDTH      <- 175 / 25.4   # two-column width 175 mm
-FIG_MAX_HEIGHT <- 240 / 25.4   # tallest figure that fits a page
+FIG_WIDTH      <- 170 / 25.4   # full page width, 170 mm
+FIG_MAX_HEIGHT <- 225 / 25.4   # the journal's limit, legend included: leave room for it
 MIN_PT         <- 7
 BLOCK_MM       <- 7            # depth of the coloured group blocks (heatmap blocks, facet strips)
 FRAME_LWD      <- 1            # frame of the heatmaps and their blocks (grid lwd; 1 = 0.75 pt)
@@ -180,12 +180,13 @@ write_table <- function(df, path, sheet, title, notes = character(), int_cols = 
   openxlsx2::wb_save(wb, path, overwrite = TRUE)
   log_msg("saved", path, "|", nrow(df), "rows")
 }
-# Supplementary tables, numbered in order of first citation in main.tex. manuscript/supplementary/numbering.tsv holds the
-# same numbers for manuscript/tools/build_supplementary.py, which checks them against main.tex: change both together.
-SUPP_TABLE_NO <- c(supp_table_qc.xlsx = 1, supp_table_composition.xlsx = 2, supp_table_de_sle.xlsx = 3,
-                   supp_table_de_sjd.xlsx = 4, supp_table_sle_vs_sjd.xlsx = 5, supp_table_gsea.xlsx = 6)
+# Supplementary tables, named as main.tex cites them, in order of first citation: Table S1 is inside Additional file 1,
+# the others are one additional file each.
+SUPP_TABLE_NAME <- c(supp_table_qc.xlsx = "Table S1", supp_table_composition.xlsx = "Additional file 2",
+                     supp_table_de_sle.xlsx = "Additional file 3", supp_table_de_sjd.xlsx = "Additional file 4",
+                     supp_table_sle_vs_sjd.xlsx = "Additional file 5", supp_table_gsea.xlsx = "Additional file 6")
 write_supp_table <- function(df, file, title, ...)
-  write_table(df, file.path(SUPP_OUT, file), "Table", sprintf("Supplementary Table %d. %s", SUPP_TABLE_NO[[file]], title), ...)
+  write_table(df, file.path(SUPP_OUT, file), "Table", sprintf("%s. %s", SUPP_TABLE_NAME[[file]], title), ...)
 
 # =============================================================================
 # Groups, datasets, cell types
@@ -304,7 +305,7 @@ gsea <- rbindlist(list(read_ct(file.path(DATA, "gsea_SLE_vs_control.tsv"))[, `:=
 ACCESSION <- c("Perez" = "GEO GSE174188; CELLxGENE 436154da", "GSE135779_adult" = "GEO GSE135779 (adult arm)",
                "GSE253568" = "GEO GSE253568", "GSE316482" = "GEO GSE316482*", "HRA003613" = "GSA-Human HRA003613")
 # Reference: the publication's citation number (Vancouver), in order of first citation in manuscript/main.tex (perez2022,
-# neharbelaid2020, mcdermott2025, xiang2023; checked 2026-11-05): change them when the citations of main.tex change.
+# neharbelaid2020, mcdermott2025, xiang2023; checked 2026-11-30): change them when the citations of main.tex change.
 # GSE316482 has no publication.
 REFERENCE <- c("Perez" = "6", "GSE135779_adult" = "8", "GSE253568" = "11", "GSE316482" = "GEO deposit only", "HRA003613" = "13")
 tab <- data.frame(`Repository/accession` = ACCESSION[t1$dataset], Disease = t1$disease, Cases = t1$cases,

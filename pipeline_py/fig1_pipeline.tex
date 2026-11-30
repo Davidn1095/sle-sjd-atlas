@@ -13,14 +13,14 @@
 % Fig 1: analysis pipeline. Built with pdflatex (TeX Live 2024): pdflatex fig1_pipeline.tex
 % Style: white fill and black 0.9 pt border on every node, rounded corners 2 pt, Title Case node titles, box height
 % 1.1 cm and width the text plus 0.275 cm on each side; 0.7 pt arrows with Stealth tips and 3 pt rounded corners; a tight
-% fork 0.2 cm right of the atlas with branches 1.6 cm on and 0.30 cm above and below its centre line; arrow labels on
-% the horizontal segments. Text sizes follow the Springer Nature artwork guide (5-7 pt sans serif): box titles 7 pt,
+% fork 0.2 cm right of the atlas with branches 2.6 cm on and 0.30 cm above and below its centre line; arrow labels on
+% the horizontal segments. Text sizes (5-7 pt sans serif): box titles 7 pt,
 % details 6 pt, arrow labels 5.5 pt. Row 1 runs from the datasets to annotation, row 2 holds the atlas and its results,
-% both rows centred; the row 1 gaps (\rowgap) are set so that the page keeps its width.
+% both rows centred; the row 1 gaps (\rowgap) are set so that the page is 170 mm wide.
 % ---------------------------------------------------------------------------
 \newcommand{\sub}{\fontsize{6}{7.2}\selectfont}
-% row 1 gaps, set so that the page is 398.5 pt wide
-\newlength{\rowgap}\setlength{\rowgap}{19.994pt}
+% row 1 gaps, set so that the page is 170 mm wide (481.9 bp)
+\newlength{\rowgap}\setlength{\rowgap}{47.882pt}
 
 \begin{document}
 \begin{tikzpicture}[
@@ -41,13 +41,13 @@
 
 % ---------- Row 2: atlas and results ----------
 % xshift places the row 2 centre under the row 1 centre (both rows centred; extents in the build log)
-\node[fitbox, anchor=west] (atlas) at ([xshift=-156.07pt,yshift=-3.15cm]$(input.west)!0.5!(annot.east)$)
+\node[fitbox, anchor=west] (atlas) at ([xshift=-178.12pt,yshift=-3.15cm]$(input.west)!0.5!(annot.east)$)
   {SLE/SjD Atlas};
-\node[fitbox, anchor=south west] at ([xshift=1.6cm,yshift=0.30cm]atlas.east) (comp)
+\node[fitbox, anchor=south west] at ([xshift=2.6cm,yshift=0.30cm]atlas.east) (comp)
   {Composition\\[1pt]\sub scCODA};
-\node[fitbox, anchor=north west] at ([xshift=1.6cm,yshift=-0.30cm]atlas.east) (de)
+\node[fitbox, anchor=north west] at ([xshift=2.6cm,yshift=-0.30cm]atlas.east) (de)
   {Differential Expression\\[1pt]\sub pseudobulk, PyDESeq2};
-\node[fitbox, right=0.45cm of de] (pw) {Pathway Enrichment\\[1pt]\sub fgsea, Hallmark};
+\node[fitbox, right=1.0cm of de] (pw) {Pathway Enrichment\\[1pt]\sub fgsea, Hallmark};
 % Comparisons above Pathway Enrichment, level with Composition (bottoms aligned, same height)
 \node[fitbox, anchor=south] (svs) at ([yshift=0.6cm]pw.north) {Comparisons\\[1pt]\sub SLE vs HC, SjD vs HC, SLE vs SjD (via HC)};
 

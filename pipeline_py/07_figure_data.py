@@ -13,7 +13,7 @@
 #   table1.tsv           per dataset, over the atlas cells (low-quality and platelet clusters removed): cases, controls,
 #                        cells analysed, median genes per cell; and cells after QC before that removal (Table 1)
 #   indirect.tsv.gz      SLE vs SjD indirect comparison per gene and cell type, genes tested in both contrasts (Fig 3b,
-#                        Supplementary Table SLE vs SjD): difference of the two log2FC (each disease vs its own controls),
+#                        Additional file 5): difference of the two log2FC (each disease vs its own controls),
 #                        SE = sqrt(SE_SLE^2 + SE_SjD^2), Wald z, BH within cell type; equivalence by two one-sided tests
 #                        (margin 1 log2FC; p_tost, padj_tost BH within cell type); deg_sle, deg_sjd (adjusted p < 0.05 and
 #                        |log2FC| >= 1 vs HC); class of the genes changed vs HC in either disease
