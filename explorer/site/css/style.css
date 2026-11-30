@@ -6,8 +6,8 @@
   --font: 13px;
   --umap-home: 400px;
   --home-gap: 48px;
-  --de-left: 690px;      /* the table's widest content needs 687 px; 640 px would make it scroll sideways */
-  --umap-de: 275px;      /* (1280 - 690 - 20 - 16) / 2, rounded down */
+  --de-left: 736px;      /* the table's widest content needs 732 px */
+  --umap-de: 254px;      /* (1280 - 736 - 20 - 16) / 2 */
   --de-gap: 16px;
   --preview-h: 170px;
   --cell-pad-x: 4px;
@@ -81,6 +81,7 @@ canvas.previewumap { width: 154px; height: 154px; display: block; }
 .tablekey { margin-top: 6px; }
 .tablekey .swatch { display: inline-block; width: 14px; height: 10px; margin-right: 5px; vertical-align: -1px; border: 1px solid #ccc; }
 .tablekey .swatch.up { background: var(--up); } .tablekey .swatch.down { background: var(--down); }
+.tablekey .swatch.hsle { background: var(--hsle); } .tablekey .swatch.hsjd { background: var(--hsjd); }
 .cols.pathways { grid-template-columns: auto minmax(0, 1fr); }
 .cols.composition { grid-template-columns: minmax(0, 1fr) auto; }
 /* the composition table is as tall as the plot (the script sets the height); its rows scroll under the fixed header rows */
@@ -108,6 +109,7 @@ svg text { font-family: Helvetica, Arial, sans-serif; fill: #000; }
 .legend span.key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
 .gradient { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 11px; margin-top: 4px; }
 .gradient .bar { width: 120px; height: 8px; border: 1px solid var(--line); }
+.gradient .keyname { margin-left: 10px; } /* what the scale shows, apart from its end labels */
 .gradient .zero { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
 /* tables */
@@ -125,6 +127,7 @@ th.gs, td.gs { border-left: 1px solid #bbb; padding-left: calc(var(--cell-pad-x)
 th.classcol, td.classcol { min-width: calc(72px + 2 * var(--cell-pad-x)); } /* the width of "Inconclusive" at 13 px */
 td.l, th.l { text-align: left; }
 td.up { background: var(--up); } td.down { background: var(--down); }
+td.hsle { background: var(--hsle); } td.hsjd { background: var(--hsjd); } /* SLE vs SjD: tints of the disease colours, set by the script */
 td.deg { font-weight: bold; }
 tr.click { cursor: pointer; } tr.click:hover td { background-color: #f3f3f3; }
 /* rows of the gene shown in the right column: a 2 px black frame around the row, drawn inside the cells (inset shadows:

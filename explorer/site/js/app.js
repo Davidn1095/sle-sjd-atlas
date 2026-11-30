@@ -18,7 +18,12 @@ const TIPS = { // header tooltips, from the manuscript's Methods
 const ZERO = "#e6e6e6";                                   // cells with no expression
 const RAMP = ["#9ecae1", "#2171b5", "#08306b"];            // expressing cells, low to the 99th percentile
 const DOT_LOW = "#e5e5e5", DOT_HIGH = "#08306b";           // mean expression, as the supplementary dot plot
-const POS = "#B2182B", NEG = "#2166AC";                    // sign colours of the manuscript figures
+const POS = "#B2182B", NEG = "#2166AC";                    // increased and decreased against controls (manuscript figures)
+// the SLE vs SjD contrast has its own colours, those of the two diseases: nothing increases or decreases between them
+const diseaseColour = (d) => S.meta.condition_colors[S.meta.conditions.indexOf(d)];
+const isDiseases = (contrast) => contrast === "SLE vs SjD";
+const scaleOf = (contrast) => (isDiseases(contrast) ? [diseaseColour("SjD"), diseaseColour("SLE")] : [NEG, POS]); // [negative end, positive end]
+const shadeOf = (contrast, v) => (isDiseases(contrast) ? (v > 0 ? "hsle" : "hsjd") : v > 0 ? "up" : "down");      // cell shading
 const SOURCES = {
   GSE174188: { url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174188", ref: "Perez et al. 2022", doi: "10.1126/science.abf1970" },
   GSE135779: { url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135779", ref: "Nehar-Belaid et al. 2020", doi: "10.1038/s41590-020-0743-0" },
@@ -99,7 +104,7 @@ function geneIndex(symbol) {
 
 // ---------- tables ----------
 // columns: [{key, label, fmt(value, row), cls(row), title(row), left}]. Click a header to sort.
-function table(columns, rows, { limit = 2000, sortKey = null, sortDir = 1, compact = false, tall = false, height = null, fill = false, rank = null, onRowClick = null, isSelected = null, groups = null } = {}) {
+function table(columns, rows, { limit = 2000, sortKey = null, sortDir = 1, compact = false, tall = false, height = null, maxHeight = null, fill = false, rank = null, onRowClick = null, isSelected = null, groups = null } = {}) {
   let key = sortKey, dir = sortDir, trs = [];
   const wrap = el("div");
   const rowClass = (row) => (onRowClick ? (isSelected && isSelected(row) ? "click sel" : "click") : null);
@@ -130,7 +135,7 @@ function table(columns, rows, { limit = 2000, sortKey = null, sortDir = 1, compa
       trs.push([tr, row]);
       return tr;
     });
-    wrap.replaceChildren(el("div", { class: ["tablewrap", compact && !fill ? "fit" : "", tall ? "tall" : ""].filter(Boolean).join(" "), style: height ? `height:${height}px;max-height:none` : null }, el("table", { class: [compact ? "compact" : "", fill ? "fill" : ""].filter(Boolean).join(" ") || null }, el("thead", {}, groups ? el("tr", { class: "group" }, groups.map((g) => el("th", { colspan: g.span, class: ["group", g.label ? "" : "blank", g.label ? "gs" : ""].filter(Boolean).join(" "), title: g.tip || null }, g.label))) : null, head), el("tbody", {}, body))));
+    wrap.replaceChildren(el("div", { class: ["tablewrap", compact && !fill ? "fit" : "", tall ? "tall" : ""].filter(Boolean).join(" "), style: height ? `height:${height}px;max-height:none` : maxHeight ? `max-height:${maxHeight}px` : null }, el("table", { class: [compact ? "compact" : "", fill ? "fill" : ""].filter(Boolean).join(" ") || null }, el("thead", {}, groups ? el("tr", { class: "group" }, groups.map((g) => el("th", { colspan: g.span, class: ["group", g.label ? "" : "blank", g.label ? "gs" : ""].filter(Boolean).join(" "), title: g.tip || null }, g.label))) : null, head), el("tbody", {}, body))));
   }
   draw();
   return wrap;
@@ -399,7 +404,7 @@ function deTable(ctInit, contrastInit) {
   };
   setControls(ctInit, contrastInit);
   let shown = [], current = null, allSameFor; // allSameFor: the gene for which every row shown is that gene's ("" if none)
-  const shade = (x, v) => (x && sig(x.padj) ? (v > 0 ? "up" : "down") : "");
+  const shade = (slot, x, v) => (x && sig(x.padj) ? shadeOf(slot === "ind" ? "SLE vs SjD" : "", v) : "");
   // the rows of the gene shown in the right column are framed, unless every row of the table is that gene's
   let checkedFor = null;
   const isSelected = (r) => {
@@ -407,16 +412,16 @@ function deTable(ctInit, contrastInit) {
     return r.gene === H.gene && allSameFor !== H.gene;
   };
   const lfcCol = (slot, key, label, isDeg) => ({ key, label, gs: true, fmt: (v) => num(v, 2),
-    cls: (r) => [shade(r[slot], r[key]), r[slot] && isDeg(r[slot]) ? "deg" : ""].join(" ").trim() });
+    cls: (r) => [shade(slot, r[slot], r[key]), r[slot] && isDeg(r[slot]) ? "deg" : ""].join(" ").trim() });
   const cols = [
     { key: "gene", label: "Gene", left: true, cls: () => "gene" },
     { key: "ct_rank", label: "Cell type", left: true, fmt: (v, r) => r.cell_type },
     lfcCol("sle", "sle_lfc", "log2FC", (x) => x.deg), { key: "padj_sle", label: "adj. P", fmt: pval },
     lfcCol("sjd", "sjd_lfc", "log2FC", (x) => x.deg), { key: "padj_sjd", label: "adj. P", fmt: pval },
-    { ...lfcCol("ind", "diff", "Difference", (x) => x.class.startsWith("Higher")), tip: TIPS.difference },
+    { ...lfcCol("ind", "diff", "Difference", (x) => x.class.startsWith("Higher")), tip: TIPS.difference }, { key: "padj_ind", label: "adj. P", fmt: pval },
     { key: "cls", label: "Class", left: true, colClass: "classcol", tip: TIPS.class, fmt: (v) => v || "–" },
   ];
-  const groups = [{ label: "", span: 2 }, { label: "SLE vs HC", span: 2 }, { label: "SjD vs HC", span: 2 }, { label: "SLE vs SjD", span: 2 }];
+  const groups = [{ label: "", span: 2 }, { label: "SLE vs HC", span: 2 }, { label: "SjD vs HC", span: 2 }, { label: "SLE vs SjD", span: 3 }];
   async function update() {
     const rows = await getMerged();
     const slot = SLOT[contrast.value], ind = slot === "ind";
@@ -450,6 +455,8 @@ function deTable(ctInit, contrastInit) {
   const key = el("div", { class: "legend tablekey" },
     el("span", {}, el("span", { class: "swatch up" }), "adjusted P < 0.05, increased"),
     el("span", {}, el("span", { class: "swatch down" }), "adjusted P < 0.05, decreased"),
+    el("span", {}, el("span", { class: "swatch hsle" }), "adjusted P < 0.05, higher in SLE"),
+    el("span", {}, el("span", { class: "swatch hsjd" }), "adjusted P < 0.05, higher in SjD"),
     el("span", {}, el("b", {}, "bold"), " adjusted P < 0.05 and |log2FC| ≥ 1"));
   const node = el("div", { class: "detable" },
     el("div", { class: "controls" }, el("label", {}, "Cell type ", ct), el("label", {}, "Gene ", geneF), el("label", {}, "Class ", clsSel)),
@@ -470,7 +477,17 @@ async function showGene(symbol) {
   H.gene = symbol || null;
   H.de.highlight();
   const name = gi === undefined ? null : m.genes[gi];
-  const [cells, gene] = await Promise.all([getCells(), name ? getGene(gi) : null, ...CONTRASTS.map((c) => getDE(c.key))]);
+  let cells, gene;
+  try {
+    [cells, gene] = await Promise.all([getCells(), name ? getGene(gi) : null, ...CONTRASTS.map((c) => getDE(c.key))]);
+  } catch (e) {
+    if (seq !== H.seq) return;
+    H.gene = undefined; H.redraw = null; // not shown: asking for the same gene again loads it again
+    H.de.highlight();
+    H.maps.replaceChildren(el("p", { class: "err" }, `${name || "The data"} could not be loaded.`));
+    console.warn(e);
+    return;
+  }
   if (seq !== H.seq) return; // another gene was picked meanwhile
   const cCat = el("canvas", { class: "umap", "aria-label": "UMAP coloured by group" });
   const cc = colourChoice(cCat, cells, H.de.focus);
@@ -502,13 +519,13 @@ async function showGene(symbol) {
 // Columns: the cell types with differential expression results (S.deCellTypes).
 // Block 2, SLE vs SjD: the class, filled with the SLE or SjD colour when higher in that disease, white with "=" when
 // equivalent, white when inconclusive, light grey when not classified; its key under it.
-const DE_HM_W = 2 * 275 + 16; // the two DE UMAPs and the gap between them (--umap-de, --de-gap)
+const DE_HM_W = 2 * 254 + 16; // the two DE UMAPs and the gap between them (--umap-de, --de-gap)
 const LFC_LIM = 4, NOT_TESTED = "#e0e0e0";
 function deHeatmap(name, width = DE_HM_W) {
-  const m = S.meta, cts = S.deCellTypes, left = 72, right = 92, top = 96, ch = 32;
+  const cts = S.deCellTypes, left = 72, right = 92, top = 96, ch = 32;
   const cw = (width - left - right) / cts.length, x0 = (i) => left + i * cw;
   const b1 = top, ky1 = b1 + 2 * ch + 16, b2 = ky1 + 30, ky2 = b2 + ch + 16, H = ky2 + 10;
-  const SLE_C = m.condition_colors[1], SJD_C = m.condition_colors[2];
+  const [SJD_C, SLE_C] = scaleOf("SLE vs SjD");
   const svg = sv("svg", { viewBox: `0 0 ${width} ${H}`, width, height: H, class: "plot", role: "img" });
   const byCT = (key) => new Map((S.deIndex[key].get(name) || []).map((i) => [S.de[key][i].cell_type, S.de[key][i]]));
   const cell = (x, y, fill, ct, label, title) => {
@@ -595,7 +612,7 @@ function compositionSVG(rows, { width = 760, height = null, labels = true } = {}
     shown.filter((r) => r.contrast === k).forEach((r) => {
       const i = m.cell_types.indexOf(r.cell_type);
       if (i < 0) return;
-      const c = sv("circle", { cx: sx(r.log2fc), cy: top + i * rowH + rowH / 2, r: labels ? 5 : 4, fill: r.log2fc > 0 ? POS : NEG });
+      const c = sv("circle", { cx: sx(r.log2fc), cy: top + i * rowH + rowH / 2, r: labels ? 5 : 4, fill: scaleOf(k)[r.log2fc > 0 ? 1 : 0] });
       if (labels) c.append(sv("title", {}, `${r.cell_type}, ${k}: log2 fold change ${num(r.log2fc, 2)}`));
       svg.append(c);
     });
@@ -608,7 +625,8 @@ async function viewComposition() {
   const names = CONTRASTS.map((c) => c.label);
   const plot = el("div");
   const drawPlot = () => {
-    plot.replaceChildren(compositionSVG(rows, { width: Math.max(560, Math.min(900, plot.clientWidth || 820)) }), legend(["increased", "decreased"], [POS, NEG]));
+    plot.replaceChildren(compositionSVG(rows, { width: Math.max(560, Math.min(900, plot.clientWidth || 820)) }), legend(["increased", "decreased", "higher in SLE", "higher in SjD"],
+      [POS, NEG, diseaseColour("SLE"), diseaseColour("SjD")]));
   };
   const byCT = m.cell_types.map((ct) => {
     const r = { cell_type: ct };
@@ -632,8 +650,9 @@ async function viewComposition() {
 // The heatmap follows Figure 4 (pipeline_py/08_figures.R): rows are the gene sets with adjusted P < 0.05 in at least one
 // cell type of any contrast, ordered by |mean NES over cell types, SLE vs HC| + |mean NES, SjD vs HC|, descending (gene
 // sets missing from those two contrasts last); columns are the cell types with results, in the figure's order; a cell is
-// coloured where adjusted P < 0.05 with circlize::colorRamp2(c(-L, 0, L), c("#2166AC", "white", "#B2182B")), which
-// interpolates in CIE Lab, with L = min(4, the largest |NES| coloured in any of the three panels); white otherwise.
+// coloured where adjusted P < 0.05 with circlize::colorRamp2(c(-L, 0, L), c("#2166AC", "white", "#B2182B")), in SLE vs
+// SjD c(SjD colour, "white", SLE colour), which interpolates in CIE Lab, with L = min(4, the largest |NES| coloured in
+// any of the three panels); white otherwise.
 function srgbToLab(c) {
   const [r, g, b] = hex(c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
@@ -650,10 +669,9 @@ function labToHex([L, a, b]) {
     return Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0");
   }).join("");
 }
-const LAB = { neg: srgbToLab(NEG), white: srgbToLab("#ffffff"), pos: srgbToLab(POS) };
-function nesColour(v, lim) { // colorRamp2(c(-lim, 0, lim), c(NEG, "white", POS)), Lab space, clamped at the ends
+function nesColour(v, lim, [neg, pos] = [NEG, POS]) { // colorRamp2(c(-lim, 0, lim), c(neg, "white", pos)), Lab space, clamped at the ends
   const t = Math.max(-1, Math.min(1, v / lim));
-  const [a, b, f] = t < 0 ? [LAB.neg, LAB.white, 1 + t] : [LAB.white, LAB.pos, t];
+  const [a, b, f] = t < 0 ? [srgbToLab(neg), srgbToLab("#ffffff"), 1 + t] : [srgbToLab("#ffffff"), srgbToLab(pos), t];
   return labToHex(a.map((x, i) => x + (b[i] - x) * f));
 }
 function fig4Layout(rows) {
@@ -690,7 +708,7 @@ function heatmapSVG(rows, k, { sets, cts, lim }, { sel = null, filter = "", labe
     if (labels) svg.append(sv("text", { class: "rowlab", x: left - 6, y: top + i * ch + ch / 2 + 3.5, "text-anchor": "end", "font-size": 10.5 }, prettySet(s)));
     cts.forEach((c, j) => {
       const r = byKey.get(`${s}|${c}`);
-      const fill = r && sig(r.padj) ? nesColour(r.nes, lim) : "#ffffff";
+      const fill = r && sig(r.padj) ? nesColour(r.nes, lim, scaleOf(k)) : "#ffffff";
       const rect = sv("rect", { class: "cell", "data-set": s, "data-ct": c, x: left + j * cw, y: top + i * ch, width: cw, height: ch, fill, stroke: "#ffffff", "stroke-width": 0.6 });
       if (labels) rect.append(sv("title", {}, r ? `${prettySet(s)}, ${c}: NES ${num(r.nes, 2)}, adjusted P ${pval(r.padj)}` : `${prettySet(s)}, ${c}: not tested`));
       svg.append(rect);
@@ -717,7 +735,7 @@ async function viewPathways() {
   const heat = el("div", { class: "heat" }), tab = el("div");
   const cols = [
     { key: "cell_type", label: "Cell type", left: true }, { key: "gene_set", label: "Gene set", left: true, fmt: prettySet },
-    { key: "nes", label: "NES", tip: TIPS.nes, fmt: (v) => num(v, 2), cls: (r) => (sig(r.padj) ? (r.nes > 0 ? "up" : "down") : "") },
+    { key: "nes", label: "NES", tip: TIPS.nes, fmt: (v) => num(v, 2), cls: (r) => (sig(r.padj) ? shadeOf(r.contrast, r.nes) : "") },
     { key: "padj", label: "Adjusted P", fmt: pval },
   ];
   const csvCols = [{ key: "contrast", label: "Contrast" }, { key: "cell_type", label: "Cell type" }, { key: "gene_set", label: "Gene set" },
@@ -725,16 +743,17 @@ async function viewPathways() {
   let shown = [];
   function drawHeat() {
     const svg = heatmapSVG(rows, contrast.value, { sets, cts, lim }, { sel: ctSel.value, filter: setF.value.trim().toLowerCase() });
-    heat.replaceChildren(svg, el("div", { class: "gradient" }, `−${num(lim, 1)}`,
-      el("span", { class: "bar", style: `background:linear-gradient(to right, ${[-1, -0.5, 0, 0.5, 1].map((t) => nesColour(t * lim, lim)).join(", ")})` }), `+${num(lim, 1)}`,
-      "NES"));
+    const k = contrast.value, ends = isDiseases(k) ? ["higher in SjD", "higher in SLE"] : [`−${num(lim, 1)}`, `+${num(lim, 1)}`];
+    heat.replaceChildren(svg, el("div", { class: "gradient" }, el("span", {}, ends[0]),
+      el("span", { class: "bar", style: `background:linear-gradient(to right, ${[-1, -0.5, 0, 0.5, 1].map((t) => nesColour(t * lim, lim, scaleOf(k))).join(", ")})` }),
+      el("span", {}, ends[1]), el("span", { class: "keyname" }, "NES")));
     return svg.plotHeight;
   }
   function update() {
     const h = drawHeat();
     const f = setF.value.trim().toLowerCase(), p = parseFloat(padjF.value);
     shown = rows.filter((r) => r.contrast === contrast.value && (ctSel.value === ALL || r.cell_type === ctSel.value) && setMatch(r.gene_set, f) && (Number.isNaN(p) || r.padj <= p) && (!sigF.checked || sig(r.padj)));
-    tab.replaceChildren(table(cols, shown, { sortKey: "padj", limit: 1000, compact: true, fill: true, height: Math.max(240, h) }));
+    tab.replaceChildren(table(cols, shown, { sortKey: "padj", limit: 1000, compact: true, fill: true, maxHeight: Math.max(240, h) }));
   }
   contrast.addEventListener("change", update); ctSel.addEventListener("change", update); setF.addEventListener("input", update); padjF.addEventListener("input", update); sigF.addEventListener("change", update);
   dl.addEventListener("click", () => downloadCSV(`gsea_${contrast.value.replace(/ /g, "_")}.csv`, csvCols, shown));
@@ -774,6 +793,7 @@ async function route() {
 
 (async () => {
   try { S.meta = await loadJSON("data/meta.json"); } catch (e) { fail(new Error(`could not load data/meta.json (${e.message}). Open the site through a local web server, not as a file: see README.`)); return; }
+  for (const [v, d] of [["--hsle", "SLE"], ["--hsjd", "SjD"]]) main.style.setProperty(v, mix(["#ffffff", diseaseColour(d)], 0.25));
   window.addEventListener("hashchange", route);
   window.addEventListener("popstate", route);
   route();

@@ -455,14 +455,17 @@ p2d <- ggplot(ctp, aes(x = condition, y = pct)) +
 # reference cell type marked), scCODA's log2 fold change on the x-axis (the default of pertpy's effects bar plot, as the
 # sc-best-practices chapter shows it; breaks -1, 0, 1; an axis line under each panel) with a line at 0; a point per effect
 # credible at FDR 0.2 with every reference cell type of the sensitivity analysis (Methods; the log2FC of a
-# non-credible cell type is only the compositional shift relative to the reference). Points coloured by sign, the same two
-# colours in every panel (those of Fig 4's NES scale).
-COMP_COLORS <- c("log2FC > 0" = "#B2182B", "log2FC < 0" = "#2166AC")
+# non-credible cell type is only the compositional shift relative to the reference). Points coloured by sign: against HC
+# the two colours of Fig 4a's NES scale; in SLE vs SjD the colour of the disease in which the cell type is higher.
+COMP_COLORS <- c("log2FC > 0" = "#B2182B", "log2FC < 0" = "#2166AC",
+                 "higher in SLE" = DISEASE_COLORS[["SLE"]], "higher in SjD" = DISEASE_COLORS[["SjD"]])
 fig2e <- comp[, .(contrast = factor(contrast, levels = COMP$contrast), cell_type = factor(cell_type, levels = rev(CT_ORDER)),
                   log2fc, credible = credible & !is.na(all_references) & all_references)]
 log_msg("Fig 2e credible effects:", paste(names(table(fig2e$contrast[fig2e$credible])), table(fig2e$contrast[fig2e$credible]), collapse = ", "))
 ct_axis_label <- function(x) ifelse(x == reference, paste0(x, " (reference)"), x)
-p2e <- ggplot(fig2e[credible == TRUE][, sign := factor(ifelse(log2fc > 0, "log2FC > 0", "log2FC < 0"), levels = names(COMP_COLORS))],
+p2e <- ggplot(fig2e[credible == TRUE][, sign := factor(fcase(contrast == "SLE vs SjD" & log2fc > 0, "higher in SLE",
+                                                             contrast == "SLE vs SjD", "higher in SjD",
+                                                             log2fc > 0, "log2FC > 0", default = "log2FC < 0"), levels = names(COMP_COLORS))],
               aes(log2fc, cell_type, colour = sign)) +
   geom_vline(xintercept = 0, linewidth = 0.4) +
   geom_point(size = 1.6) +
@@ -476,7 +479,7 @@ p2e <- ggplot(fig2e[credible == TRUE][, sign := factor(ifelse(log2fc > 0, "log2F
         panel.spacing.x = unit(3, "mm"), strip.text = element_text(size = MIN_PT, face = "bold"),
         legend.position = "bottom", legend.justification = "right", legend.margin = margin(0, 0, 0, 0),
         legend.box.margin = margin(-4, 0, 0, 0), legend.key.size = unit(3, "mm"), legend.text = element_text(size = MIN_PT),
-        plot.margin = margin(4, 4, 4, 12)) +
+        legend.key.spacing.x = unit(2, "mm"), plot.margin = margin(4, 4, 4, 12)) +
   panel_title("Composition changes")  # methods (scCODA, reference, FDR) in the caption
 
 # Compose in two rows: a, b, c, each with its legend in one column to its right, then d, e; row 2 shorter than row 1.
@@ -595,6 +598,8 @@ mat_of <- function(b) {
 m_sle <- mat_of("SLE"); m_sjd <- mat_of("SjD"); m_ind <- mat_of("SLE vs SjD")
 max_abs <- min(4, max(abs(c(m_sle, m_sjd, m_ind)), na.rm = TRUE))
 col_fun <- colorRamp2(c(-max_abs, 0, max_abs), c("#2166AC", "white", "#B2182B"))
+# b, SLE vs SjD: the disease colours (neither disease is the baseline), same limits
+col_fun_ind <- colorRamp2(c(-max_abs, 0, max_abs), c(DISEASE_COLORS[["SjD"]], "white", DISEASE_COLORS[["SLE"]]))
 label_gp <- gpar(fontsize = MIN_PT, fontfamily = FONT_FAMILY, col = TEXT_COL)
 col_label_gp <- gpar(fontsize = 5.5, fontfamily = FONT_FAMILY, col = TEXT_COL)
 ROW_MM <- 2.5; GAP_MM <- 3; HT_GAP_MM <- 5; ROT <- 45
@@ -604,30 +609,33 @@ block_anno <- function(name, labels, fills) do.call(HeatmapAnnotation, c(
                            labels_gp = gpar(col = "white", fontsize = TITLE_PT, fontface = "bold"),
                            height = unit(BLOCK_MM, "mm"))), paste0("block_", name)),
   list(show_annotation_name = FALSE, show_legend = FALSE)))
-ht_common <- list(col = col_fun, na_col = "white", rect_gp = gpar(col = "white", lwd = 0.3), border = TRUE,
+legend_par <- list(title = "NES", title_gp = label_gp, labels_gp = label_gp, direction = "horizontal",
+                   title_position = "topcenter", legend_width = unit(2.5, "cm"))
+ht_common <- list(na_col = "white", rect_gp = gpar(col = "white", lwd = 0.3), border = TRUE,
                   border_gp = gpar(col = "black", lwd = FRAME_LWD), cluster_rows = FALSE, cluster_columns = FALSE,
                   column_names_side = "bottom", column_names_rot = ROT, column_names_gp = col_label_gp,
                   column_title_gp = gpar(fontsize = TITLE_PT, fontface = "bold", col = TEXT_COL),
                   height = unit(length(ord) * ROW_MM, "mm"))
 make_hts <- function(body_mm) {  # body_mm: total width of the three blocks' bodies
   w_col <- body_mm / (3 * length(cts))
-  ht_a <- do.call(Heatmap, c(list(cbind(m_sle, m_sjd), name = "NES",
+  ht_a <- do.call(Heatmap, c(list(cbind(m_sle, m_sjd), name = "NES", col = col_fun,
     column_split = factor(rep(c("SLE vs HC", "SjD vs HC"), each = length(cts)), levels = c("SLE vs HC", "SjD vs HC")),
     column_labels = rep(cts, 2), column_gap = unit(GAP_MM, "mm"),
     column_title = "Pathway enrichment",  # one title over both blocks, centred on them
     top_annotation = block_anno("a", c("SLE vs HC", "SjD vs HC"), DISEASE_COLORS),
     row_names_side = "left", row_names_gp = label_gp,
     width = unit(2 * length(cts) * w_col, "mm"),
-    heatmap_legend_param = list(title_gp = label_gp, labels_gp = label_gp, direction = "horizontal",
-                                title_position = "topcenter", legend_width = unit(2.5, "cm"))), ht_common))
-  ht_b <- do.call(Heatmap, c(list(m_ind, name = "NES_b", show_heatmap_legend = FALSE, column_labels = cts,
+    heatmap_legend_param = legend_par), ht_common))
+  ht_b <- do.call(Heatmap, c(list(m_ind, name = "NES_b", col = col_fun_ind, column_labels = cts,
+    heatmap_legend_param = c(legend_par, list(at = c(-max_abs, 0, max_abs), labels = c("higher in SjD", "0", "higher in SLE"))),
     column_title = "Pathway differences", show_row_names = FALSE,  # title in the style of a (column_title_gp of ht_common)
     top_annotation = block_anno("b", "SLE vs SjD", "#CC79A7"),
     width = unit(length(cts) * w_col, "mm")), ht_common))
   ht_a + ht_b
 }
 draw_args <- list(ht_gap = unit(HT_GAP_MM, "mm"), heatmap_legend_side = "bottom",
-                  align_heatmap_legend = "heatmap_center", padding = unit(PAD_MM, "mm"))
+                  align_heatmap_legend = "heatmap_center", padding = unit(PAD_MM, "mm"),
+                  legend_gap = unit(14, "mm"))  # room for b's end labels, which reach past its bar
 # Absolute sizes: estimate the bodies' width from the page width, then measure the drawn width and take
 # the excess off the bodies so the page is exactly FIG_WIDTH
 rn_mm <- convertWidth(max_text_width(ord, gp = label_gp), "mm", valueOnly = TRUE)
