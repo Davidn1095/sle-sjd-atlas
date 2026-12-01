@@ -761,11 +761,61 @@ CL_COLORS <- c(setNames(scales::hue_pal()(nrow(kept)), kept$number), setNames(re
 pa <- umap_panel(ac, "dataset_label", DATASET_COLORS, "Before integration", "umap_unint")
 pb <- umap_panel(ctrl, "dataset_label", DATASET_COLORS, "Only HC donors, integrated", "umap") +
   guides(colour = guide_legend(override.aes = list(size = 1.5, alpha = 1), nrow = 1))  # one row, centred under a and b
-cen <- ac[, .(x = median(umap_1), y = median(umap_2)), by = number]
+# Cluster numbers at fixed positions (UMAP coordinates), so that they are the same in every run: x, y, the centre of the
+# number; x0, y0, where its leader line starts, on the cluster, for the numbers that stand away from it (NA: the number
+# is on the cluster). Choose them again when the UMAP or the clusters change (the check below stops the script).
+lab <- fread(text = "
+number,x,y,x0,y0
+1,0.6,5.4,NA,NA
+2,-1.6,3.9,NA,NA
+3,-2.7,5.6,NA,NA
+4,-5.6,5.6,NA,NA
+5,-4.1,7.1,NA,NA
+6,-4.1,3.9,NA,NA
+7,-0.7,9.0,NA,NA
+8,-1.5,7.3,NA,NA
+9,-1.6,10.8,NA,NA
+10,-3.1,9.2,NA,NA
+11,3.5,4.0,2.06,6.67
+12,0.4,7.3,NA,NA
+13,-1.8,0.9,NA,NA
+14,3.7,1.8,1.88,2.04
+15,1.3,9.1,NA,NA
+16,3.8,10.4,NA,NA
+17,3.9,13.8,NA,NA
+18,1.7,12.6,NA,NA
+19,1.2,10.8,NA,NA
+20,1.6,14.4,NA,NA
+21,4.1,16.7,NA,NA
+22,5.8,10.6,2.95,7.49
+23,7.1,-2.1,NA,NA
+24,8.6,0.5,NA,NA
+25,13.4,8.7,NA,NA
+26,14.4,11.4,NA,NA
+27,11.4,10.3,NA,NA
+28,16.3,7.0,14.56,7.89
+29,13.6,5.0,NA,NA
+30,10.5,6.6,NA,NA
+31,14.7,1.7,14.66,0.1
+32,5.3,3.0,6.17,4.91
+33,9.2,4.0,8.22,5.71
+34,8.7,9.3,NA,NA
+35,4.4,6.3,NA,NA
+36,7.7,12.6,6.17,6.60
+37,7.2,3.2,6.76,5.51
+")
+stopifnot(setequal(lab$number, cl$number))
+lab[, `:=`(on_x = fcoalesce(as.numeric(x0), x), on_y = fcoalesce(as.numeric(y0), y))]
+off <- sapply(lab$number, function(k) ac[as.integer(as.character(number)) == k, min(sqrt((umap_1 - lab$on_x[lab$number == k])^2 + (umap_2 - lab$on_y[lab$number == k])^2))])
+if (any(off > 0.3)) stop("cluster numbers away from their cluster: ", paste(lab$number[off > 0.3], collapse = ", "))
+# leaders end at the edge of the number, about 1.7 x 1.4 UMAP units
+lead <- lab[!is.na(x0)][, s := pmin(0.85 / abs(x0 - x), 0.7 / abs(y0 - y))][, `:=`(x1 = x + s * (x0 - x), y1 = y + s * (y0 - y))]
 pc_ <- umap_panel(ac, "number", CL_COLORS, "Annotation clusters", "umap") +
-  ggrepel::geom_text_repel(data = cen, aes(x, y, label = number), inherit.aes = FALSE, size = LEG_PT / .pt, family = FONT_FAMILY,
-                           fontface = "bold", seed = 42, box.padding = 0.08, point.padding = 0, min.segment.length = 0.1,
-                           segment.size = 0.2, max.overlaps = Inf, bg.colour = "white", bg.r = 0.12)  # Fig 2 labels no clusters: ggrepel, short segments; a white outline keeps numbers on the black clusters readable
+  geom_segment(data = lead, aes(x = x0, y = y0, xend = x1, yend = y1), inherit.aes = FALSE, colour = "white", linewidth = 0.6) +  # seen on the black clusters
+  geom_segment(data = lead, aes(x = x0, y = y0, xend = x1, yend = y1), inherit.aes = FALSE, colour = "black", linewidth = 0.2) +
+  ggrepel::geom_text_repel(data = lab, aes(x, y, label = number), inherit.aes = FALSE, size = LEG_PT / .pt, family = FONT_FAMILY,
+                           fontface = "bold", seed = 42, force = 0, force_pull = 0, max.iter = 0, max.time = Inf, box.padding = 0,
+                           point.size = NA, segment.colour = NA, max.overlaps = Inf, bg.colour = "white", bg.r = 0.12)  # ggrepel only draws the white outline: it moves nothing
 leg_ab <- ggdraw(get_plot_component(pb, "guide-box-bottom"))  # centred under a and b
 # cluster key right of c: one entry per line at the line pitch of the legends (key 0.2 cm + 0.5 pt), then a blank line
 # and the note, vertically centred
