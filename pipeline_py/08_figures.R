@@ -271,7 +271,7 @@ deg <- de[is_deg(adj_p_value, log_fc)]
 TESTED <- intersect(CT_ORDER, unique(de$cell_type))  # cell types with a DE fit (HSPC has too few controls)
 # composition (step 05): the one scCODA model, three contrasts. SLE vs SjD is the fit with base level SLE
 # (SjD_vs_SLE) with every estimate negated and the interval bounds swapped, so that positive means higher in SLE. With the
-# references each effect is credible with (step 05b): all_references, the rule of the text, Fig 2e and the per-cohort
+# references each effect is credible with (step 05b): all_references, the rule of the text, Fig 2d and the per-cohort
 # figure.
 COMP <- data.table(contrast = c("SLE vs HC", "SjD vs HC", "SLE vs SjD"), fit = c("SLE_vs_control", "SjD_vs_control", "SjD_vs_SLE"),
                    base = c("control", "control", "SLE"), level = c("SLE", "SjD", "SjD"), sign = c(1, 1, -1))
@@ -302,13 +302,12 @@ gsea <- rbindlist(list(read_ct(file.path(DATA, "gsea_SLE_vs_control.tsv"))[, `:=
 # =============================================================================
 # Table 1: datasets
 # =============================================================================
-ACCESSION <- c("Perez" = "GEO GSE174188; Human Cell Atlas; CELLxGENE", "GSE135779_adult" = "GEO GSE135779 (adult arm)",
-               "GSE253568" = "GEO GSE253568; Sequence Read Archive", "GSE316482" = "GEO GSE316482*",
-               "HRA003613" = "GSA-Human HRA003613; Zenodo 10884425")
+ACCESSION <- c("Perez" = "GEO GSE174188", "GSE135779_adult" = "GEO GSE135779 (adult arm)", "GSE253568" = "GEO GSE253568",
+               "GSE316482" = "GEO GSE316482*", "HRA003613" = "GSA-Human HRA003613")
 # Reference: the publication's citation number (Vancouver), in order of first citation in manuscript/main.tex (perez2022,
-# neharbelaid2020, mcdermott2025, xiang2023; checked 2026-11-30): change them when the citations of main.tex change.
+# neharbelaid2020, mcdermott2025, xiang2023; checked 2026-12-01): change them when the citations of main.tex change.
 # GSE316482 has no publication.
-REFERENCE <- c("Perez" = "6", "GSE135779_adult" = "8", "GSE253568" = "11", "GSE316482" = "GEO deposit only", "HRA003613" = "13")
+REFERENCE <- c("Perez" = "7", "GSE135779_adult" = "13", "GSE253568" = "16", "GSE316482" = "GEO deposit only", "HRA003613" = "18")
 tab <- data.frame(`Repository/accession` = ACCESSION[t1$dataset], Disease = t1$disease, Cases = t1$cases,
                   Controls = t1$controls, Cells = t1$cells_analysed,
                   `Median genes per cell` = t1$median_genes_per_cell,
@@ -317,8 +316,8 @@ tab <- rbind(tab, data.frame(`Repository/accession` = "Total", Disease = NA, Cas
                              Cells = sum(t1$cells_analysed), `Median genes per cell` = NA, Reference = NA,
                              check.names = FALSE))
 write_table(tab, file.path(TABLE_OUT, "table1.xlsx"), "Table 1", "Table 1. scRNA-seq datasets of the atlas",
-            c("Cases and controls are donors; cells are those of the atlas, after quality control and the removal of low-quality and platelet clusters.",
-              "* Deposited counts include intronic reads; the other datasets count exonic reads only."),
+            c("Cases and controls are donors. Cells are those of the atlas, after quality control and the removal of low-quality and platelet clusters.",
+              "* Deposited counts include intronic reads, whereas the other datasets count exonic reads only."),
             widths = c(36, 9, 8, 9, 14, 21, 17))  # no int_cols: no thousands separators, as in main.tex
 
 # =============================================================================
@@ -378,7 +377,7 @@ for (d in c("SLE", "SjD")) {
                   DEG = ifelse(is_deg(x$adj_p_value, x$log_fc), "yes", "no"),
                   Cases = x$n_case, Controls = x$n_control, Design = x$design, check.names = FALSE) %>%
     arrange(ct_rank(`Cell type`), P)
-  write_supp_table(t, sprintf("supp_table_de_%s.xlsx", tolower(d)), sprintf("Differential expression, %s vs healthy controls", d),
+  write_supp_table(t, sprintf("supp_table_de_%s.xlsx", tolower(d)), sprintf("Differential expression in %s", d),
                    c("Every gene tested in each cell type, after the edgeR filterByExpr filter and the filter keeping genes expressed in at least 10% of the cells in at least two pseudobulk samples; Adjusted P: Benjamini-Hochberg within cell type after independent filtering (empty when the gene was filtered out).",
                      "DEG: adjusted P < 0.05 and |log2FC| >= 1. Cases and Controls: donors with a pseudobulk sample in the cell type. Design: the model of the cell type, terms with one level dropped."),
                    int_cols = c("Cases", "Controls"))
@@ -391,10 +390,10 @@ it <- data.frame(`Cell type` = ind$cell_type, Gene = ind$variable, `log2FC SLE` 
                  `Adjusted equivalence P` = ind$padj_tost, `DEG in SLE` = ifelse(as.logical(ind$deg_sle), "yes", "no"),
                  `DEG in SjD` = ifelse(as.logical(ind$deg_sjd), "yes", "no"), Class = ind$class, check.names = FALSE) %>%
   arrange(ct_rank(`Cell type`), P)
-write_supp_table(it, "supp_table_sle_vs_sjd.xlsx", "SLE vs SjD comparison of gene expression",
+write_supp_table(it, "supp_table_sle_vs_sjd.xlsx", "Comparison of gene expression between SLE and SjD",
                  c("Every gene tested in both diseases within a cell type. Difference: log2FC SLE - log2FC SjD, each against the healthy controls of its own datasets; Difference SE: square root of the sum of the two squared SE; z: Difference / Difference SE; P: two-sided, standard normal; Adjusted P: Benjamini-Hochberg within cell type.",
                    "Equivalence P: two one-sided tests with an equivalence margin of 1 log2FC (|Difference| < 1), the larger of the two one-sided P; Adjusted equivalence P: Benjamini-Hochberg within cell type.",
-                   "DEG in SLE, DEG in SjD: adjusted P < 0.05 and |log2FC| >= 1 against healthy controls. Class, for genes differentially expressed in either disease: Higher in SLE or Higher in SjD, adjusted P < 0.05 and |Difference| >= 1; Equivalent, adjusted equivalence P < 0.05; Inconclusive, neither."),
+                   "DEG in SLE, DEG in SjD: adjusted P < 0.05 and |log2FC| >= 1 against healthy controls. Class, for genes differentially expressed in either disease: Higher in SLE or Higher in SjD, adjusted P < 0.05 and |Difference| >= 1; Equivalent, adjusted equivalence P < 0.05; Same direction, neither, with adjusted P < 0.05 against healthy controls in both diseases and the same sign; Inconclusive, none of these."),
                  dec_cols = c("log2FC SLE", "log2FC SE SLE", "log2FC SjD", "log2FC SE SjD", "Difference (SLE - SjD)", "Difference SE", "z"))
 log_msg("SLE vs SjD table:", nrow(it), "rows;", paste(names(table(it$Class[it$Class != ""])), table(it$Class[it$Class != ""]), collapse = ", "))
 
@@ -408,7 +407,7 @@ write_supp_table(data.frame(Contrast = gsea$contrast, `Cell type` = gsea$cell_ty
                  dec_cols = "NES")
 
 # =============================================================================
-# Fig 2: atlas (a-c UMAPs, d lineage composition, e scCODA effects)
+# Fig 2: atlas (a-c UMAPs, d scCODA effects)
 # =============================================================================
 cells <- read_gz("cells.tsv.gz")
 cells[, condition := factor(cond_label(condition), levels = names(CONDITION_COLORS))]
@@ -428,32 +427,7 @@ legend_of <- function(p)  # legend left-aligned and vertically centred in its ce
   ggdraw(get_plot_component(p + theme(legend.justification.bottom = c(0, 0.5)), "guide-box-bottom"))
 leg_a <- legend_of(p2a); leg_b <- legend_of(p2b); leg_c <- legend_of(p2c)
 
-# d: cell-type composition per group, the 15 cell types in the colours and order of 2c (Naive CD4 T on top), with a
-# legend styled as 2c's in one column right of the bars
-# (segments without stroke under one rounded outline per bar)
-ctp <- cells[, .N, by = .(condition, cell_type)][, pct := 100 * N / sum(N), by = condition]
-ctp[, cell_type := factor(cell_type, levels = rev(CT_ORDER))]
-ctp_tot <- as.data.frame(ctp[, .(pct = sum(pct)), by = condition])
-p2d <- ggplot(ctp, aes(x = condition, y = pct)) +
-  geom_col(aes(fill = cell_type), width = 0.7, color = NA, position = position_stack(reverse = TRUE),
-           key_glyph = "point") +  # round keys, as the 2c legend
-  stack_outline(ctp_tot, "condition", "pct", width = 0.7, size = 0.3) +
-  scale_fill_manual(values = CT_COLORS, breaks = CT_ORDER, name = NULL) +
-  scale_y_continuous(expand = c(0, 0)) +
-  labs(x = NULL, y = "Proportion (%)") +
-  theme_nature() +
-  theme(axis.text = element_text(size = MIN_PT),
-        panel.grid.major.x = element_blank(),
-        legend.position = "right",
-        legend.key.size = unit(0.2, "cm"),
-        legend.key.spacing.y = unit(0.5, "pt"),
-        legend.margin = margin(0, 0, 0, 0),
-        legend.text = element_text(size = LEG_PT, margin = margin(l = 1.5)),
-        plot.margin = margin(12, 12, 12, 12)) +
-  guides(fill = guide_legend(ncol = 1, override.aes = list(shape = 21, size = 1.5, colour = NA))) +
-  panel_title("Cell-type composition")
-
-# e: scCODA effects, three panels side by side, SLE vs HC, SjD vs HC and SLE vs SjD, sharing a y-axis of cell types (the
+# d: scCODA effects, three panels side by side, SLE vs HC, SjD vs HC and SLE vs SjD, sharing a y-axis of cell types (the
 # reference cell type marked), scCODA's log2 fold change on the x-axis (the default of pertpy's effects bar plot, as the
 # sc-best-practices chapter shows it; breaks -1, 0, 1; an axis line under each panel) with a line at 0; a point per effect
 # credible at FDR 0.2 with every reference cell type of the sensitivity analysis (Methods; the log2FC of a
@@ -461,11 +435,11 @@ p2d <- ggplot(ctp, aes(x = condition, y = pct)) +
 # the two colours of Fig 4a's NES scale; in SLE vs SjD the colour of the disease in which the cell type is higher.
 COMP_COLORS <- c("log2FC > 0" = "#B2182B", "log2FC < 0" = "#2166AC",
                  "higher in SLE" = DISEASE_COLORS[["SLE"]], "higher in SjD" = DISEASE_COLORS[["SjD"]])
-fig2e <- comp[, .(contrast = factor(contrast, levels = COMP$contrast), cell_type = factor(cell_type, levels = rev(CT_ORDER)),
+fig2d <- comp[, .(contrast = factor(contrast, levels = COMP$contrast), cell_type = factor(cell_type, levels = rev(CT_ORDER)),
                   log2fc, credible = credible & !is.na(all_references) & all_references)]
-log_msg("Fig 2e credible effects:", paste(names(table(fig2e$contrast[fig2e$credible])), table(fig2e$contrast[fig2e$credible]), collapse = ", "))
+log_msg("Fig 2d credible effects:", paste(names(table(fig2d$contrast[fig2d$credible])), table(fig2d$contrast[fig2d$credible]), collapse = ", "))
 ct_axis_label <- function(x) ifelse(x == reference, paste0(x, " (reference)"), x)
-p2e <- ggplot(fig2e[credible == TRUE][, sign := factor(fcase(contrast == "SLE vs SjD" & log2fc > 0, "higher in SLE",
+p2d <- ggplot(fig2d[credible == TRUE][, sign := factor(fcase(contrast == "SLE vs SjD" & log2fc > 0, "higher in SLE",
                                                              contrast == "SLE vs SjD", "higher in SjD",
                                                              log2fc > 0, "log2FC > 0", default = "log2FC < 0"), levels = names(COMP_COLORS))],
               aes(log2fc, cell_type, colour = sign)) +
@@ -484,15 +458,14 @@ p2e <- ggplot(fig2e[credible == TRUE][, sign := factor(fcase(contrast == "SLE vs
         legend.key.spacing.x = unit(2, "mm"), plot.margin = margin(4, 4, 4, 12)) +
   panel_title("Composition changes")  # methods (scCODA, reference, FDR) in the caption
 
-# Compose in two rows: a, b, c, each with its legend in one column to its right, then d, e; row 2 shorter than row 1.
+# Compose in two rows: a, b, c, each with its legend in one column to its right, then d, as wide as the page.
 # The three UMAP cells share the width left by the legends equally (legend widths in mm, from the longest label).
 ROW2_MM <- 66; LEG_W_MM <- c(a = 13, b = 7, c = 25)
 UMAP_W <- (FIG_WIDTH * 25.4 - sum(LEG_W_MM)) / 3
 row1 <- plot_grid(p2a + no_legend, leg_a, p2b + no_legend, leg_b, p2c + no_legend, leg_c, ncol = 6,
                   rel_widths = c(UMAP_W, LEG_W_MM["a"], UMAP_W, LEG_W_MM["b"], UMAP_W, LEG_W_MM["c"]),
                   labels = c("a", "", "b", "", "c", ""), label_size = LABEL_SIZE, label_fontface = "bold")
-row2 <- plot_grid(p2d, p2e, ncol = 2, rel_widths = c(0.40, 0.60), labels = c("d", "e"),
-                  label_size = LABEL_SIZE, label_fontface = "bold")
+row2 <- plot_grid(p2d, labels = "d", label_size = LABEL_SIZE, label_fontface = "bold")
 save_fig(plot_grid(row1, row2, ncol = 1, rel_heights = c(UMAP_MM, ROW2_MM)), FIG_OUT, "fig2_atlas.pdf", UMAP_MM + ROW2_MM)
 
 # =============================================================================
@@ -501,9 +474,10 @@ save_fig(plot_grid(row1, row2, ncol = 1, rel_heights = c(UMAP_MM, ROW2_MM)), FIG
 deg_counts <- deg[, .N, by = .(cell_type, disease, direction = ifelse(log_fc > 0, "Up", "Down"))]
 # 3b: genes changed vs HC in either disease (the DEG rule of panel a), by their class (07_figure_data.py: Wald test of the
 # difference and two one-sided tests of equivalence, both adjusted within each cell type over all genes tested in both
-# diseases; Methods). Equivalent: the colour of Fig 4b's header.
-FIG3B_CATS <- c("Equivalent" = "#CC79A7", "SLE > SjD" = "#D55E00", "SjD > SLE" = "#0072B2", "Inconclusive" = "grey80")
-FIG3B_OF_CLASS <- c("Equivalent" = "Equivalent", "Higher in SLE" = "SLE > SjD", "Higher in SjD" = "SjD > SLE", "Inconclusive" = "Inconclusive")
+# diseases; Methods). Equivalent: the colour of Fig 4b's header; Same direction: the green of the Okabe-Ito palette, which
+# marks HC in Fig 2b and is not used for anything else in Fig 3.
+FIG3B_CATS <- c("Equivalent" = "#CC79A7", "Same direction" = "#009E73", "SLE > SjD" = "#D55E00", "SjD > SLE" = "#0072B2", "Inconclusive" = "grey80")
+FIG3B_OF_CLASS <- c("Equivalent" = "Equivalent", "Same direction" = "Same direction", "Higher in SLE" = "SLE > SjD", "Higher in SjD" = "SjD > SLE", "Inconclusive" = "Inconclusive")
 changed <- ind[class != ""][, category := unname(FIG3B_OF_CLASS[class])]
 eq_counts <- changed[, .N, by = .(cell_type, category)]
 log_msg("Fig 3b genes changed vs HC:", nrow(changed), "|",
@@ -674,7 +648,7 @@ log_msg("saved", f4, "|", round(w_mm, 1), "x", round(h_mm, 1), "mm |", length(or
 # --- per-cohort composition: per dataset and cell type, log2 of the mean proportion in its cases over the mean
 # proportion in its own controls (donor proportions); a point marks an effect of the joint scCODA model for that
 # dataset's disease (SLE vs HC or SjD vs HC) credible with every reference cell type (step 05b), the rule of the text and
-# Fig 2e ---
+# Fig 2d ---
 cc <- read_ct(file.path(DATA, "composition_counts.tsv"))
 cc[, prop := n / sum(n), by = donor_id]
 pc <- cc[, .(mean_prop = mean(prop), donors = uniqueN(donor_id)), by = .(dataset, condition, cell_type)]
@@ -739,7 +713,7 @@ meta_plot <- function(d) {
              label = sprintf("all genes: %s\nDEGs: %s", sub("\n", ", ", r_lab(x$joint_log_fc, x$meta_log_fc)),
                              sub("\n", ", ", r_lab(x$joint_log_fc[x$joint_deg], x$meta_log_fc[x$joint_deg])))) +
     coord_equal(xlim = c(-m, m), ylim = c(-m, m)) +
-    labs(x = "log2FC, joint model", y = "log2FC, meta-analysis") +
+    labs(x = "log2FC, model fitted to all cohorts", y = "log2FC, meta-analysis") +
     theme_nature() + panel_title(paste(d, "vs HC"))
 }
 i2 <- meta[joint_deg & k > 1][, disease := factor(disease, levels = c("SLE", "SjD"))]
@@ -747,7 +721,7 @@ pi2 <- ggplot(i2, aes(I2, fill = disease)) +
   geom_histogram(breaks = seq(0, 1, 0.1), position = position_dodge(), colour = "black", linewidth = 0.15) +
   scale_fill_manual(values = DISEASE_COLORS, name = NULL) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
-  labs(x = expression(I^2), y = "Joint-model DEGs") +
+  labs(x = expression(I^2), y = "Number of DEGs") +
   theme_nature() + theme(legend.position = c(0.75, 0.85), legend.key.size = unit(3, "mm")) +
   panel_title("Heterogeneity between cohorts")
 spaced <- theme(plot.margin = margin(6, 9, 6, 9))  # space between the panels
@@ -820,7 +794,7 @@ pd_ <- ggplot(dot, aes(label, cell_type, size = 100 * fraction, colour = scaled)
   theme(axis.text.x = element_text(size = LEG_PT, angle = 45, hjust = 1, vjust = 1, face = "italic"), axis.text.y = element_text(size = LEG_PT),
         panel.grid.major = element_line(colour = "grey92", linewidth = 0.2),
         legend.position = "right", legend.key.size = unit(0.25, "cm"), legend.text = element_text(size = 5), legend.title = element_text(size = 5),
-        plot.margin = margin(4, 4, 4, 12)) +  # as Fig 2e: room for the panel label d
+        plot.margin = margin(4, 4, 4, 12)) +  # as Fig 2d: room for the panel label d
   panel_title("Annotation markers")
 # Compose as Fig 2's row of UMAPs: a, b, c the same size; the dataset legend in one row centred under a and b, the key
 # right of c; d below at full width

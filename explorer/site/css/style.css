@@ -6,8 +6,8 @@
   --font: 13px;
   --umap-home: 400px;
   --home-gap: 48px;
-  --de-left: 736px;      /* the table's widest content needs 732 px */
-  --umap-de: 254px;      /* (1280 - 736 - 20 - 16) / 2 */
+  --de-left: 740px;      /* the table's widest content needs 739 px */
+  --umap-de: 252px;      /* (1280 - 740 - 20 - 16) / 2 */
   --de-gap: 16px;
   --preview-h: 170px;
   --cell-pad-x: 4px;
@@ -124,7 +124,7 @@ th.group { text-align: center; border-bottom: 1px solid #777; cursor: default; p
 th.group.blank { border-bottom-color: transparent; }
 /* comparison groups: a thin vertical line before each group and more space between groups than inside them */
 th.gs, td.gs { border-left: 1px solid #bbb; padding-left: calc(var(--cell-pad-x) + var(--group-gap)); }
-th.classcol, td.classcol { min-width: calc(72px + 2 * var(--cell-pad-x)); } /* the width of "Inconclusive" at 13 px */
+th.classcol, td.classcol { min-width: calc(87px + 2 * var(--cell-pad-x)); } /* the width of "Same direction" at 13 px */
 td.l, th.l { text-align: left; }
 td.up { background: var(--up); } td.down { background: var(--down); }
 td.hsle { background: var(--hsle); } td.hsjd { background: var(--hsjd); } /* SLE vs SjD: tints of the disease colours, set by the script */

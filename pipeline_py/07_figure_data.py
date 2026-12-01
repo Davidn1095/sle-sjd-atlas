@@ -205,7 +205,8 @@ m["padj"] = m.groupby("cell_type")["pvalue"].transform(lambda p: false_discovery
 # one-sided p, BH within cell type over all genes tested in both diseases; computed in R (pnorm, p.adjust), as the figures
 # were drawn. Classes, for the genes changed vs HC in either disease (the DEG rule: adjusted p < 0.05 and |log2FC| >= 1):
 # Higher in SLE or Higher in SjD, adjusted p < 0.05 and |diff| >= 1; Equivalent, adjusted equivalence p < 0.05;
-# Inconclusive (Lakens et al. 2018), neither.
+# Same direction (2026-12-01), neither, with adjusted p < 0.05 vs HC in both diseases (no threshold on the
+# size of the change) and the same sign; Inconclusive (Lakens et al. 2018), the rest.
 EQ_MARGIN = 1
 to_r("ind", m[["cell_type", "diff", "se"]])
 ro.r(f"""ind$p_tost <- pmax(pnorm((ind$diff + {EQ_MARGIN}) / ind$se, lower.tail = FALSE), pnorm((ind$diff - {EQ_MARGIN}) / ind$se))
@@ -215,7 +216,9 @@ m["p_tost"], m["padj_tost"] = tost["p_tost"].to_numpy(), tost["padj_tost"].to_nu
 for d in ("sle", "sjd"):
     m[f"deg_{d}"] = (m[f"adj_p_value_{d}"] < 0.05) & (m[f"log_fc_{d}"].abs() >= 1)
 m["class"] = np.select([~(m.deg_sle | m.deg_sjd), (m.padj < 0.05) & (m["diff"] >= 1), (m.padj < 0.05) & (m["diff"] <= -1),
-                        m.padj_tost < 0.05], ["", "Higher in SLE", "Higher in SjD", "Equivalent"], "Inconclusive")
+                        m.padj_tost < 0.05,
+                        (m.adj_p_value_sle < 0.05) & (m.adj_p_value_sjd < 0.05) & (m.log_fc_sle * m.log_fc_sjd > 0)],
+                       ["", "Higher in SLE", "Higher in SjD", "Equivalent", "Same direction"], "Inconclusive")
 m.to_csv(out / "indirect.tsv.gz", sep="\t", index=False)
 log(f"indirect comparison: {len(m)} gene x cell type pairs, {int((m['padj'] < 0.05).sum())} with padj < 0.05, "
     f"{int(((m['padj'] < 0.05) & (m['diff'].abs() >= 1)).sum())} also with |diff| >= 1; classes of the genes changed vs HC: "

@@ -11,7 +11,7 @@ const CONTRASTS = [
 ];
 const TIPS = { // header tooltips, from the manuscript's Methods
   difference: "log2FC of SLE vs HC minus log2FC of SjD vs HC, each disease against the controls of its own datasets",
-  class: "Genes differentially expressed in either disease: higher in SLE or SjD if adjusted P < 0.05 and |difference| ≥ 1, equivalent if adjusted equivalence P < 0.05 (margin 1 log2FC), otherwise inconclusive",
+  class: "Genes differentially expressed in either disease: higher in SLE or SjD if adjusted P < 0.05 and |difference| ≥ 1, equivalent if adjusted equivalence P < 0.05 (margin 1 log2FC), same direction if neither but adjusted P < 0.05 against controls in both diseases with the same sign, otherwise inconclusive",
   composition: "scCODA log2 fold change, shown only where the change is credible with every reference cell type",
   nes: "Normalised enrichment score: positive, the gene set is higher in the first group named; negative, lower",
 };
@@ -388,7 +388,7 @@ function deTable(ctInit, contrastInit) {
   geneF.addEventListener("keydown", (e) => { if (e.key === "Enter" && geneIndex(geneF.value.trim()) !== undefined) pickGene(geneF.value.trim()); });
   geneF.addEventListener("input", () => { if (geneIndex(geneF.value.trim()) !== undefined) pickGene(geneF.value.trim()); }); // exact symbol: show it
   const clsSel = el("select", { "aria-label": "Class" }, [["all", "All"], ["Equivalent", "Equivalent"], ["Higher in SLE", "Higher in SLE"],
-    ["Higher in SjD", "Higher in SjD"], ["Inconclusive", "Inconclusive"]].map(([v, l]) => el("option", { value: v }, l)));
+    ["Higher in SjD", "Higher in SjD"], ["Same direction", "Same direction"], ["Inconclusive", "Inconclusive"]].map(([v, l]) => el("option", { value: v }, l)));
   const contrast = el("select", { "aria-label": "Contrast" }, CONTRASTS.map((c) => el("option", { value: c.key }, c.label)));
   const lfcF = el("input", { type: "number", step: "any", min: 0, style: "width:5em", "aria-label": "Minimum absolute log2 fold change" });
   const lfcLabel = el("span", {}, "|log2FC| ≥ ");
@@ -518,8 +518,9 @@ async function showGene(symbol) {
 // capped at +-4), coloured where adjusted P < 0.05, white otherwise, light grey where not tested; its key under it.
 // Columns: the cell types with differential expression results (S.deCellTypes).
 // Block 2, SLE vs SjD: the class, filled with the SLE or SjD colour when higher in that disease, white with "=" when
-// equivalent, white when inconclusive, light grey when not classified; its key under it.
-const DE_HM_W = 2 * 254 + 16; // the two DE UMAPs and the gap between them (--umap-de, --de-gap)
+// equivalent, white with an arrow when the change has the same direction in both diseases (up or down, its sign), white
+// when inconclusive, light grey when not classified; its key under it.
+const DE_HM_W = 2 * 252 + 16; // the two DE UMAPs and the gap between them (--umap-de, --de-gap)
 const LFC_LIM = 4, NOT_TESTED = "#e0e0e0";
 function deHeatmap(name, width = DE_HM_W) {
   const cts = S.deCellTypes, left = 72, right = 92, top = 96, ch = 32;
@@ -537,6 +538,11 @@ function deHeatmap(name, width = DE_HM_W) {
   const frame = (y, n) => svg.append(sv("rect", { x: left, y, width: cts.length * cw, height: n * ch, fill: "none", stroke: "#000", "stroke-width": 1 }));
   const keyBox = (x, y, fill) => svg.append(sv("rect", { class: "keybox", x, y: y - 5, width: 14, height: 10, fill, stroke: "#bbb", "stroke-width": 0.5 }));
   const keyText = (x, y, t, anchor = "start") => svg.append(sv("text", { class: "key", x, y: y + 3.5, "font-size": 10.5, "text-anchor": anchor }, t));
+  const arrow = (x, y, up, cls = "dir") => { // a 7 x 12 px arrow centred on (x, y)
+    const s = up ? 1 : -1;
+    svg.append(sv("path", { class: cls, "data-dir": up ? "up" : "down", "data-x": x, "data-y": y, fill: "#000",
+      d: `M${x} ${y - 6 * s} L${x - 3.5} ${y - 1 * s} L${x - 0.9} ${y - 1 * s} L${x - 0.9} ${y + 6 * s} L${x + 0.9} ${y + 6 * s} L${x + 0.9} ${y - 1 * s} L${x + 3.5} ${y - 1 * s} Z` }));
+  };
   cts.forEach((ct, i) => {
     const x = x0(i) + cw / 2, y = top - 6;
     svg.append(sv("text", { class: "collab", x, y, "font-size": 10.5, transform: `rotate(-45 ${x} ${y})` }, ct));
@@ -562,14 +568,16 @@ function deHeatmap(name, width = DE_HM_W) {
   rowLabel(b2, "SLE vs SjD");
   cts.forEach((ct, i) => {
     const r = ind.get(ct), cls = r ? r.class : "";
-    const fill = cls === "Higher in SLE" ? SLE_C : cls === "Higher in SjD" ? SJD_C : cls === "Equivalent" || cls === "Inconclusive" ? "#ffffff" : NOT_TESTED;
+    const fill = cls === "Higher in SLE" ? SLE_C : cls === "Higher in SjD" ? SJD_C : cls ? "#ffffff" : NOT_TESTED;
     cell(x0(i), b2, fill, ct, "SLE vs SjD", r ? `${ct}, SLE vs SjD: difference ${num(r.diff, 2)}, ${cls || "no class"}` : `${ct}, SLE vs SjD: not tested`);
     if (cls === "Equivalent") svg.append(sv("text", { class: "eq", x: x0(i) + cw / 2, y: b2 + ch / 2 + 4, "text-anchor": "middle", "font-size": 12 }, "="));
+    if (cls === "Same direction") arrow(x0(i) + cw / 2, b2 + ch / 2, r.log2fc_sle > 0);
   });
   frame(b2, 1);
-  let kx = left;
-  [[SLE_C, "higher in SLE"], [SJD_C, "higher in SjD"]].forEach(([c, t]) => { keyBox(kx, ky2, c); keyText(kx + 18, ky2, t); kx += 18 + t.length * 6 + 16; });
-  keyText(kx, ky2, "= equivalent"); kx += 12 * 6 + 16;
+  let kx = 30; // the key is wider than the cells
+  [[SLE_C, "higher in SLE"], [SJD_C, "higher in SjD"]].forEach(([c, t]) => { keyBox(kx, ky2, c); keyText(kx + 18, ky2, t); kx += 18 + 64 + 12; });
+  keyText(kx, ky2, "= equivalent"); kx += 63 + 12;
+  arrow(kx + 4, ky2, true, "keyarrow"); arrow(kx + 13, ky2, false, "keyarrow"); keyText(kx + 21, ky2, "same direction"); kx += 21 + 71 + 12;
   keyBox(kx, ky2, NOT_TESTED); keyText(kx + 18, ky2, "not classified");
   return svg;
 }

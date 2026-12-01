@@ -7,7 +7,7 @@ Explorer of the atlas results: https://davidn1095.github.io/sle-sjd-atlas/
 
 ## Build
 
-After `make_figures.sh`, in the container:
+After `pipeline_py/07_figure_data.py`, in the container:
 
     EXPLORER_RUN=<run folder> python3 explorer/build_data.py
 
