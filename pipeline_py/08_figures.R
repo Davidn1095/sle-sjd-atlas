@@ -341,15 +341,15 @@ tot <- qt[1, ]; tot[] <- NA; tot$Dataset <- "Total"
 for (k in setdiff(names(qt), c("Dataset", "Doublet rate (%)", "Excluded at annotation (%)"))) tot[[k]] <- sum(qt[[k]], na.rm = TRUE)
 tot$`Excluded at annotation (%)` <- round(100 * tot$`Excluded at annotation` / tot$`In the atlas`, 1)
 qt <- rbind(qt, tot)
-write_supp_table(qt, "supp_table_qc.xlsx", "Quality control: cells per dataset after each filter",
-                 c(paste0("Outlier filter: cells beyond 5 median absolute deviations (MADs) of the sample median in log total counts, log detected genes or the share of counts in the 20 most expressed genes. ",
-                          "Mitochondrial filter: cells above 3 MADs of the sample median in the logit mitochondrial fraction and with more than 8% mitochondrial counts. ",
-                          "Doublets: scDblFinder per library; doublet rate of the cells that passed both filters. Excluded at annotation: clusters labelled low quality or platelets."),
-                   "HRA003613: doublet detection not run; the authors removed doublets before deposit.",
-                   sprintf("GSE174188: %d samples passed quality control; the %d later-visit samples of donors with more than one visit were removed at integration, leaving the first visit of each donor.",
+write_supp_table(qt, "supp_table_qc.xlsx", "Cells per dataset after each quality control filter",
+                 c(paste0("The outlier filter removed cells beyond 5 median absolute deviations (MADs) of the sample median in log total counts, log detected genes or the share of counts in the 20 most expressed genes. ",
+                          "The mitochondrial filter removed cells above 3 MADs of the sample median in the logit mitochondrial fraction and with more than 8% mitochondrial counts. ",
+                          "Doublets were called with scDblFinder per library, and the doublet rate is that of the cells that passed both filters. The cells excluded at annotation were those of clusters labelled low quality or platelets."),
+                   "Doublet detection was not run for HRA003613, as the authors removed doublets before deposit.",
+                   sprintf("In GSE174188, %d samples passed quality control and the %d later-visit samples of donors with more than one visit were removed at integration, leaving the first visit of each donor.",
                            qc[dataset == "Perez", samples_qc], qc[dataset == "Perez", samples_qc - samples]),
-                   "HRA003613: 1 cell with no counts in the genes of the atlas was removed at integration.",
-                   "GSE316482: 1 cell empty after ambient RNA correction was removed before doublet detection."),
+                   "In HRA003613, 1 cell with no counts in the genes of the atlas was removed at integration.",
+                   "In GSE316482, 1 cell empty after ambient RNA correction was removed before doublet detection."),
                  int_cols = setdiff(names(qt), c("Dataset", "Doublet rate (%)", "Excluded at annotation (%)")))
 log_msg("QC table: final cells", sum(qc$final), "| samples", sum(qc$samples))
 
@@ -359,14 +359,14 @@ write_supp_table(data.frame(Contrast = ct_tab$contrast, `Cell type` = ct_tab$cel
                             `Reference cell type` = ifelse(ct_tab$cell_type == reference, "yes", ""),
                             `Final parameter` = ct_tab$final_parameter, `ETI 89% lower` = ct_tab$eti_lower,
                             `ETI 89% upper` = ct_tab$eti_upper, SD = ct_tab$sd, `Inclusion probability` = ct_tab$inclusion,
-                            `log2 fold change` = ct_tab$log2fc, `Credible (FDR 0.2)` = ifelse(ct_tab$credible, "yes", "no"),
+                            `log2 fold change` = ct_tab$log2fc, `Credible with every reference` = ifelse(ct_tab$all_references, "yes", "no"),
                             `Credible with references` = ifelse(ct_tab$cell_type == reference, "", ct_tab$credible_with),
                             check.names = FALSE),
                  "supp_table_composition.xlsx", "Cell-type composition",
                  c("SLE vs HC and SjD vs HC: fit with healthy controls (HC) as the base level; SLE vs SjD: fit with SLE as the base level, estimates negated so that positive means higher in SLE.",
-                   "Final parameter: scCODA effect on the log scale, 0 when the effect is not included; ETI: equal-tailed interval; credible: inclusion at a false discovery rate of 0.2.",
+                   "Final parameter: scCODA effect on the log scale, 0 when the effect is not included; ETI: equal-tailed interval. These values, the inclusion probability and the log2 fold change are from the fit with cDC2 as the reference cell type.",
                    "log2 fold change: scCODA's log2 fold change of the expected proportion, which includes the shift relative to the reference cell type.",
-                   "Credible with references: references (cDC2, regulatory T, non-classical monocytes, NK, CD8 effector memory T, pDC; the cell type itself excluded) with which the effect is credible; effects credible with every reference are reported."),
+                   "Credible with every reference: yes when the effect is credible at a false discovery rate of 0.2 with every reference cell type (cDC2, regulatory T, non-classical monocytes, NK, CD8 effector memory T, pDC; the cell type itself excluded), the rule used in the text. Credible with references: number of these references with which it is."),
                  dec_cols = c("Final parameter", "ETI 89% lower", "ETI 89% upper", "SD", "Inclusion probability", "log2 fold change"))
 
 # --- differential expression: every gene tested, per disease ---
