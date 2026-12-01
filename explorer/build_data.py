@@ -174,17 +174,14 @@ files["data/de_SLE_vs_SjD.json.gz"] = jgz({
 reference = (FIG_DATA / "composition_reference.txt").read_text().splitlines()[0]
 sens = pd.read_csv(FIG_DATA / "reference_sensitivity.tsv", sep="\t")
 comp = []
-for contrast, fit, base, level, sign in (("SLE vs HC", "SLE_vs_control", "control", "SLE", 1), ("SjD vs HC", "SjD_vs_control", "control", "SjD", 1),
-                                         ("SLE vs SjD", "SjD_vs_SLE", "SLE", "SjD", -1)):
+for contrast, fit, sign in (("SLE vs HC", "SLE_vs_control", 1), ("SjD vs HC", "SjD_vs_control", 1), ("SLE vs SjD", "SjD_vs_SLE", -1)):
     ef = pd.read_csv(FIG_DATA / f"composition_{fit}_effects.tsv", sep="\t")
-    cr = pd.read_csv(FIG_DATA / f"composition_{fit}_credible.tsv", sep="\t")
-    cr = cr[cr.Covariate == f"C(condition, Treatment('{base}'))[T.{level}]"].set_index("Cell Type").credible
     lo, hi = ef["ETI 89% lower"], ef["ETI 89% upper"]
     sv = sens[sens.contrast == contrast].set_index("cell_type")
     comp.append(pd.DataFrame({"contrast": contrast, "cell_type": ef.cell_type, "reference": ef.cell_type == reference,
                               "final_parameter": sign * ef["Final Parameter"], "eti_lower": lo if sign > 0 else -hi,
                               "eti_upper": hi if sign > 0 else -lo, "sd": ef.SD, "inclusion": ef["Inclusion probability"],
-                              "log2fc": sign * ef["log2-fold change"], "credible": ef.cell_type.map(cr).astype(str).eq("True").values,
+                              "log2fc": sign * ef["log2-fold change"],
                               "credible_with": ef.cell_type.map(sv.credible_with).values,
                               "all_references": ef.cell_type.map(sv.all_references).eq("yes").values}))
 comp = pd.concat(comp)

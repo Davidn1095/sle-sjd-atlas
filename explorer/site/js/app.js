@@ -587,7 +587,7 @@ const COMP_ALL = [
   { key: "contrast", label: "Contrast" }, { key: "cell_type", label: "Cell type" }, { key: "reference", label: "Reference cell type" },
   { key: "final_parameter", label: "Final parameter" }, { key: "eti_lower", label: "ETI 89% lower" }, { key: "eti_upper", label: "ETI 89% upper" },
   { key: "sd", label: "SD" }, { key: "inclusion", label: "Inclusion probability" }, { key: "log2fc", label: "log2 fold change" },
-  { key: "credible", label: "Credible (FDR 0.2)" }, { key: "credible_with", label: "Credible with references" },
+  { key: "credible_with", label: "Credible with references" },
   { key: "all_references", label: "Credible with every reference" },
 ];
 function compositionSVG(rows, { width = 760, height = null, labels = true } = {}) {
