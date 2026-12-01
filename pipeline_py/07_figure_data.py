@@ -5,7 +5,7 @@
 #        writes elsewhere than the default output folder)
 # Input: $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/: atlas.h5ad (obs, X_umap, X_umap_unintegrated, X), markers_unshared.h5ad,
 #        03_annotation/cells_manual_annotation.tsv.gz, 04_differential_expression/, 04b_percohort_de/, 05_composition/,
-#        05b_reference_sensitivity/, 06_pathways/; $PIPELINE_OUT/py/datasets/<dataset>/01_quality_control/cells.tsv
+#        05b_reference_sensitivity/, 06_pathways/, 06b_cohort_pairs/; $PIPELINE_OUT/py/datasets/<dataset>/01_quality_control/cells.tsv
 # Output: $FIG_DATA, default $PIPELINE_OUT/py/atlas/<ATLAS_RUN>/07_figures/data/
 #   Computed here:
 #   cells.tsv.gz         UMAP coordinates, dataset, condition and cell type of the cells analysed in steps 04-06 (labelled,
@@ -37,6 +37,8 @@
 #                        SjD_vs_SLE); composition_reference.txt: 05_composition/reference_cell_type.txt
 #   reference_sensitivity.tsv  05b_reference_sensitivity/reference_sensitivity.tsv
 #   percohort_meta.tsv.gz      04b_percohort_de/meta.tsv.gz
+#   cohort_pairs_genes.tsv, cohort_pairs_gene_sets.tsv  06b_cohort_pairs/genes.tsv and gene_sets.tsv (Table S2); checked
+#                        here against the SLE vs SjD differences of indirect.tsv.gz and indirect_gsea.tsv
 import os
 import shutil
 from pathlib import Path
@@ -79,7 +81,8 @@ copies = {**{f"de_{c}.tsv": run / "04_differential_expression" / c / "all" / "de
              for c in CONTRASTS + ["SjD_vs_SLE"] for k, f in (("effects", "effects"), ("credible", "credible_effects"))},
           "composition_reference.txt": run / "05_composition" / "reference_cell_type.txt",
           "reference_sensitivity.tsv": run / "05b_reference_sensitivity" / "reference_sensitivity.tsv",
-          "percohort_meta.tsv.gz": run / "04b_percohort_de" / "meta.tsv.gz"}
+          "percohort_meta.tsv.gz": run / "04b_percohort_de" / "meta.tsv.gz",
+          **{f"cohort_pairs_{k}.tsv": run / "06b_cohort_pairs" / f"{k}.tsv" for k in ("genes", "gene_sets")}}
 for name, src in copies.items():
     shutil.copyfile(src, out / name)
 log(f"copied {len(copies)} step outputs")
@@ -240,4 +243,14 @@ gs["padj"] = false_discovery_control(gs["pvalue"].to_numpy(), method="bh")
 gs[["cell_type", "gene_set", "score", "pvalue", "padj", "log2err"]].sort_values(["padj", "cell_type"]).to_csv(
     out / "indirect_gsea.tsv", sep="\t", index=False)
 log(f"fgsea on the indirect z: {len(gs)} tests, {int((gs['padj'] < 0.05).sum())} with padj < 0.05")
+
+# --- the differences whose direction 06b_cohort_pairs.py checks (Table S2) are those found here ---
+cp = pd.read_csv(out / "cohort_pairs_genes.tsv", sep="\t")
+d = m.loc[m["class"].isin(["Higher in SLE", "Higher in SjD"]), ["variable", "cell_type", "diff"]]
+x = d.merge(cp, on=["variable", "cell_type"], suffixes=("", "_06b"))
+assert len(d) == len(cp) == len(x) and np.allclose(x["diff"], x["diff_06b"], rtol=1e-9, atol=0), "gene differences of 06b_cohort_pairs.py differ"
+cp = pd.read_csv(out / "cohort_pairs_gene_sets.tsv", sep="\t").set_index("gene_set")["n_significant"].sort_index()
+d = gs.loc[gs["padj"] < 0.05].groupby("gene_set").size()
+assert cp.index.equals(d.index) and (cp == d).all(), "gene set differences of 06b_cohort_pairs.py differ"
+log(f"06b_cohort_pairs.py: the same {len(x)} gene differences and {int(d.sum())} gene set differences")
 log("done")

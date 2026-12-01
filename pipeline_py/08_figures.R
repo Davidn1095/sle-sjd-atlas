@@ -16,6 +16,7 @@
 #     supp_table_de_sjd.xlsx       PyDESeq2, SjD vs HC, every gene tested
 #     supp_table_sle_vs_sjd.xlsx   SLE vs SjD indirect comparison per gene and cell type, with the Fig 3b classes
 #     supp_table_gsea.xlsx         fgsea, Hallmark 2025.1, the three contrasts
+#     supp_table_cohort_pairs.xlsx direction of the SLE vs SjD differences in each pair of cohorts (06b_cohort_pairs.py)
 #     supp_fig_atlas.pdf                UMAPs before integration and of the controls, annotation clusters, marker dot plot
 #     supp_fig_composition_cohorts.pdf  per-cohort composition heatmap
 #     supp_fig_de_cohorts.pdf           per-cohort DE and the fixed-effect meta-analysis vs the joint model
@@ -157,7 +158,8 @@ save_fig <- function(p, dir, name, height_mm) {
 # Tables: one flat workbook each, title in row 1 (and a DRAFT mark in row 2 with FIG_DRAFT=1), header, data, notes one
 # blank row below; flat values, no formulas
 write_table <- function(df, path, sheet, title, notes = character(), int_cols = character(), dec_cols = character(),
-                        widths = "auto") {
+                        widths = "auto") {  # df: one table, or a list of tables, one below the other with an empty row between
+  blocks <- if (is.data.frame(df)) list(df) else df
   r0 <- if (DRAFT) 3 else 2
   wb <- openxlsx2::wb_workbook()
   wb <- openxlsx2::wb_add_worksheet(wb, sheet)
@@ -167,24 +169,28 @@ write_table <- function(df, path, sheet, title, notes = character(), int_cols = 
     wb <- openxlsx2::wb_add_data(wb, x = DRAFT_TEXT, start_row = 2, start_col = 1)
     wb <- openxlsx2::wb_add_font(wb, dims = "A2", bold = TRUE, color = openxlsx2::wb_color(hex = "FFFF0000"))
   }
-  wb <- openxlsx2::wb_add_data(wb, x = as.data.frame(df), start_row = r0, start_col = 1, na.strings = "")
-  wb <- openxlsx2::wb_add_font(wb, dims = openxlsx2::wb_dims(rows = r0, cols = seq_len(ncol(df))), bold = TRUE)
-  rows <- r0 + seq_len(nrow(df))
-  for (c in match(int_cols, names(df)))
-    wb <- openxlsx2::wb_add_numfmt(wb, dims = openxlsx2::wb_dims(rows = rows, cols = c), numfmt = "#,##0")
-  for (c in match(dec_cols, names(df)))
-    wb <- openxlsx2::wb_add_numfmt(wb, dims = openxlsx2::wb_dims(rows = rows, cols = c), numfmt = "0.000")
+  for (b in blocks) {
+    wb <- openxlsx2::wb_add_data(wb, x = as.data.frame(b), start_row = r0, start_col = 1, na.strings = "")
+    wb <- openxlsx2::wb_add_font(wb, dims = openxlsx2::wb_dims(rows = r0, cols = seq_len(ncol(b))), bold = TRUE)
+    rows <- r0 + seq_len(nrow(b))
+    for (c in match(intersect(int_cols, names(b)), names(b)))
+      wb <- openxlsx2::wb_add_numfmt(wb, dims = openxlsx2::wb_dims(rows = rows, cols = c), numfmt = "#,##0")
+    for (c in match(intersect(dec_cols, names(b)), names(b)))
+      wb <- openxlsx2::wb_add_numfmt(wb, dims = openxlsx2::wb_dims(rows = rows, cols = c), numfmt = "0.000")
+    r0 <- max(rows) + 2
+  }
   for (i in seq_along(notes))
     wb <- openxlsx2::wb_add_data(wb, x = notes[i], start_row = max(rows) + 1 + i, start_col = 1)
-  wb <- openxlsx2::wb_set_col_widths(wb, cols = seq_len(ncol(df)), widths = widths)
+  wb <- openxlsx2::wb_set_col_widths(wb, cols = seq_len(max(sapply(blocks, ncol))), widths = widths)
   openxlsx2::wb_save(wb, path, overwrite = TRUE)
-  log_msg("saved", path, "|", nrow(df), "rows")
+  log_msg("saved", path, "|", paste(sapply(blocks, nrow), collapse = " and "), "rows")
 }
-# Supplementary tables, named as main.tex cites them, in order of first citation: Table S1 is inside Additional file 1,
+# Supplementary tables, named as main.tex cites them, in order of first citation: Tables S1 and S2 are inside Additional file 1,
 # the others are one additional file each.
 SUPP_TABLE_NAME <- c(supp_table_qc.xlsx = "Table S1", supp_table_composition.xlsx = "Additional file 2",
                      supp_table_de_sle.xlsx = "Additional file 3", supp_table_de_sjd.xlsx = "Additional file 4",
-                     supp_table_sle_vs_sjd.xlsx = "Additional file 5", supp_table_gsea.xlsx = "Additional file 6")
+                     supp_table_sle_vs_sjd.xlsx = "Additional file 5", supp_table_gsea.xlsx = "Additional file 6",
+                     supp_table_cohort_pairs.xlsx = "Table S2")
 write_supp_table <- function(df, file, title, ...)
   write_table(df, file.path(SUPP_OUT, file), "Table", sprintf("%s. %s", SUPP_TABLE_NAME[[file]], title), ...)
 
@@ -405,6 +411,22 @@ write_supp_table(data.frame(Contrast = gsea$contrast, `Cell type` = gsea$cell_ty
                  c("SLE vs HC and SjD vs HC: genes ranked by the PyDESeq2 Wald statistic; SLE vs SjD: by the z statistic of the indirect comparison (positive NES: higher in SLE).",
                    "Adjusted P: Benjamini-Hochberg across all cell type and gene set tests of a contrast."),
                  dec_cols = "NES")
+
+# --- direction of the SLE vs SjD differences in each pair of one SLE and one SjD cohort (06b_cohort_pairs.py): the gene
+# differences (higher in SLE first, the genes with more cell types first) and the gene sets with a significant difference ---
+cpg <- read_ct(file.path(DATA, "cohort_pairs_genes.tsv"))
+cpg <- cpg[, n := .N, by = variable][order(diff < 0, -n, variable, ct_rank(cell_type))]
+cps <- fread(file.path(DATA, "cohort_pairs_gene_sets.tsv"))[, label := format_pathway_label(gene_set)][order(-n_significant, -n_same, label)]
+write_supp_table(list(data.frame(Gene = cpg$variable, `Cell type` = cpg$cell_type, `Difference in the atlas` = cpg$diff,
+                                 `Cohort pairs that could test it` = cpg$pairs_tested,
+                                 `Cohort pairs with the same direction` = cpg$pairs_same, check.names = FALSE),
+                      data.frame(`Gene set` = cps$label, `Cell types significant in the atlas` = cps$n_significant,
+                                 `Cell types with the same direction in every cohort pair that could test them` = cps$n_same, check.names = FALSE)),
+                 "supp_table_cohort_pairs.xlsx", "Direction of the differences between SLE and SjD across cohorts",
+                 c("A cohort pair is one SLE cohort (GSE174188 or GSE135779) compared with one SjD cohort (GSE253568, GSE316482 or HRA003613), which gives six pairs. The difference in the atlas is the log2 fold change against controls in SLE minus that in SjD, in the model fitted to all cohorts. Cell types are significant in the atlas when the adjusted P of the gene set is below 0.05.",
+                   "A pair could test a gene when both cohorts had tested it in the cell type, and a gene set when it was tested there for the pair. The direction is the same when the difference of the pair, or its normalised enrichment score, has the sign of that of the atlas, whatever its size or significance."),
+                 dec_cols = "Difference in the atlas")
+log_msg("cohort pairs table:", nrow(cpg), "gene differences;", nrow(cps), "gene sets,", sum(cps$n_significant), "results,", sum(cps$n_same), "with the same direction")
 
 # =============================================================================
 # Fig 2: atlas (a-c UMAPs, d scCODA effects)

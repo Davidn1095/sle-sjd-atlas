@@ -10,7 +10,7 @@ import pandas as pd
 
 PIPELINE_DIR = Path(__file__).resolve().parent
 REPO = Path(os.environ.get("ATLAS_ROOT", PIPELINE_DIR.parent))
-# The pipeline steps (00-06, 02b, 04b, 05b) have no default run: each calls run_required() and stops unless the
+# The pipeline steps (00-06, 02b, 04b, 05b, 06b) have no default run: each calls run_required() and stops unless the
 # variables it uses are set. Only the figure scripts, which only read results, default to the final run.
 FINAL_PIPELINE_OUT = str(REPO / "out")
 FINAL_ATLAS_RUN = "02_integration"
