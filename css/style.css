@@ -1,0 +1,154 @@
+/* Sizes are set for a 1920 x 1080 screen at 100% zoom: one 1280 px container for the menu bar and every page. The
+   constants below hold the layout's sizes (container, UMAP sizes, table row height, cell padding). */
+:root {
+  --container: 1280px;
+  --gap: 20px;
+  --font: 13px;
+  --umap-home: 400px;
+  --home-gap: 48px;
+  --de-left: 740px;      /* the table's widest content needs 739 px */
+  --umap-de: 252px;      /* (1280 - 740 - 20 - 16) / 2 */
+  --de-gap: 16px;
+  --preview-h: 170px;
+  --cell-pad-x: 4px;
+  --group-gap: 6px;       /* extra space before each comparison group in a table */
+  --cell-pad-y: 3px;
+  --row-h: 25px;          /* table row: 13 px x 1.4 line height + 2 x 3 px padding + 1 px border, rounded up */
+  --table-rows: 20;
+  --text: #000; --muted: #595959; --line: #ddd; --bg: #fff; --up: #fbe1e1; --down: #dfe8f5;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--font)/1.4 Helvetica, Arial, sans-serif; }
+a { color: inherit; }
+
+/* one centred container: the site name and every page title start at the same left edge */
+.inner, main { width: var(--container); max-width: calc(100% - 32px); margin: 0 auto; padding-left: 0; padding-right: 0; }
+header { border-bottom: 1px solid var(--line); }
+header .inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding-top: 9px; padding-bottom: 9px; }
+.brand { font-weight: bold; font-size: 14px; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+nav a { color: var(--muted); text-decoration: none; padding-bottom: 1px; }
+nav a:hover { color: var(--text); }
+nav a.active { color: var(--text); border-bottom: 2px solid var(--text); }
+main { padding-top: 12px; padding-bottom: 20px; min-height: 60vh; }
+h1 { font-size: 18px; margin: 0 0 8px; }
+h2 { font-size: 14px; margin: 14px 0 6px; }
+h3 { font-size: 13px; margin: 0; }
+p { margin: 4px 0 8px; }
+.lead { font-size: 14px; }
+.muted { color: #9a9a9a; }
+.err { color: #b00; }
+.empty { color: var(--muted); padding: 8px 0; }
+
+/* page layouts: the blocks of each page share the container */
+.cols { display: grid; gap: var(--gap); align-items: start; }
+
+/* home: top block in two columns, then one card per section */
+main.home { padding-top: 0; }
+.hometop { display: grid; grid-template-columns: minmax(0, 1fr) var(--umap-home); gap: var(--home-gap); padding-top: 34px; align-items: start; }
+.hometitle { font-size: 24px; font-weight: bold; line-height: 1.25; max-width: 640px; margin: 0 0 18px; }
+.homesearch .searchbox { display: flex; width: 100%; max-width: 520px; gap: 8px; }
+.homesearch .searchbox input { flex: 1; min-width: 0; height: 40px; font-size: 15px; padding: 0 12px; }
+.homesearch .searchbox button { height: 40px; padding: 0 18px; font-size: 15px; background: #000; color: #fff; border: 1px solid #000; }
+.homesearch .searchbox button:hover { background: #333; }
+.homesearch .suggest { min-width: 100%; }
+.figures { display: flex; flex-wrap: wrap; gap: 12px 44px; margin: 22px 0 20px; }
+.figure .num { font-size: 26px; font-weight: 600; line-height: 1.15; }
+.figure .lab { font-size: 12px; color: var(--muted); }
+canvas.umap.home { width: var(--umap-home); height: var(--umap-home); max-width: 100%; border: 1px solid var(--line); margin-left: auto; }
+.umapblock .legendbox { margin-left: auto; } /* under the UMAP and as wide as it: the script sizes both to the datasets table */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.card { display: block; border: 1px solid var(--line); text-decoration: none; color: inherit; }
+.card:hover { border-color: #999; }
+.card .preview { height: var(--preview-h); padding: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-bottom: 1px solid var(--line); }
+.card .previewplot { width: 100%; }
+canvas.previewumap { width: 154px; height: 154px; display: block; }
+.preview svg.previewsvg { display: block; width: 100%; height: 154px; } /* the whole plot, scaled to the preview area */
+.cardname { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; font-size: 14px; font-weight: 600; }
+
+/* differential expression: left the controls, table and key; right the gene: two UMAPs, the legend and the dot plot */
+.degrid { display: grid; grid-template-columns: var(--de-left) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.detable .tablewrap { max-width: 100%; }
+.genecol > h2:first-child { margin: 0 0 6px; }
+.genecol .pair { display: grid; grid-template-columns: var(--umap-de) var(--umap-de); gap: var(--de-gap); }
+/* each UMAP carries its own key under it, no wider than the map: the scale under the expression UMAP, the legend under
+   the coloured UMAP (dot and name, wrapping into as many lines as needed) */
+.umapcell .legendbox, .umapblock .legendbox { max-width: 100%; }
+.legendbox .legend { gap: 1px 10px; line-height: 1.2; }
+.umapcell .gradient .bar { width: 100px; }
+.filtergroup { flex-wrap: wrap; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; }
+.tablekey { margin-top: 6px; }
+.tablekey .swatch { display: inline-block; width: 14px; height: 10px; margin-right: 5px; vertical-align: -1px; border: 1px solid #ccc; }
+.tablekey .swatch.up { background: var(--up); } .tablekey .swatch.down { background: var(--down); }
+.tablekey .swatch.hsle { background: var(--hsle); } .tablekey .swatch.hsjd { background: var(--hsjd); }
+.cols.pathways { grid-template-columns: auto minmax(0, 1fr); }
+.cols.pathways .pwtable { margin-top: var(--frame-top, 0); } /* level with the heatmap's frame (the script sets it) */
+.cols.composition { grid-template-columns: minmax(0, 1fr) auto; }
+/* the composition table is as tall as the plot (the script sets the height); its rows scroll under the fixed header rows */
+.cols.composition .tablewrap { overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
+.cols.composition thead { position: sticky; top: 0; z-index: 1; background: #fff; }
+.cols.composition th { position: static; }
+.panelhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 4px; }
+h3.sub { margin: 12px 0 4px; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; }
+input, select, button { font: inherit; padding: 2px 5px; border: 1px solid #b5b5b5; border-radius: 3px; background: #fff; color: #000; }
+button { cursor: pointer; } button:hover { background: #f2f2f2; }
+label { white-space: nowrap; }
+.searchbox { position: relative; display: inline-flex; gap: 6px; }
+.searchbox input { width: 14rem; }
+.suggest { position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #b5b5b5; max-height: 240px; overflow: auto; z-index: 10; min-width: 14rem; }
+.suggest div { padding: 2px 6px; cursor: pointer; } .suggest div:hover { background: #eee; }
+
+/* plots */
+canvas.umap { width: 100%; aspect-ratio: 1 / 1; display: block; border: 1px solid var(--line); }
+svg.plot { display: block; max-width: 100%; height: auto; }
+svg text { font-family: Helvetica, Arial, sans-serif; fill: #000; }
+.legend { display: flex; flex-wrap: wrap; gap: 1px 10px; font-size: 11px; margin-top: 4px; }
+.legend span.key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+.legendbox .legend > span { cursor: default; }
+/* hover label of a UMAP: the name of the cell under the pointer, next to it */
+.umaptip { position: fixed; pointer-events: none; display: none; z-index: 20; background: #fff; color: #000; border: 1px solid #999; padding: 2px 6px; font-size: 12px; white-space: nowrap; }
+.umaptip .key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+.gradient { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 11px; margin-top: 4px; }
+.gradient .bar { width: 120px; height: 8px; border: 1px solid var(--line); }
+.gradient .keyname { margin-left: 10px; } /* what the scale shows, apart from its end labels */
+.gradient .zero { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* tables */
+.tablewrap { overflow: auto; border: 1px solid var(--line); }
+.tablewrap.fit { display: inline-block; max-width: 100%; vertical-align: top; }
+.tablewrap.tall { max-height: calc(var(--table-rows) * var(--row-h) + 52px); } /* the height of its rows, up to 20, and the two header rows */
+table { border-collapse: collapse; font-size: var(--font); }
+table.fill { width: 100%; }
+th, td { padding: var(--cell-pad-y) var(--cell-pad-x); border-bottom: 1px solid #eee; text-align: right; white-space: nowrap; }
+th { border-bottom: 1px solid #999; cursor: pointer; user-select: none; background: #fff; position: sticky; top: 0; font-weight: bold; vertical-align: bottom; }
+th.group { text-align: center; border-bottom: 1px solid #777; cursor: default; position: static; }
+th.group.blank { border-bottom-color: transparent; }
+/* comparison groups: a thin vertical line before each group and more space between groups than inside them */
+th.gs, td.gs { border-left: 1px solid #bbb; padding-left: calc(var(--cell-pad-x) + var(--group-gap)); }
+th.classcol, td.classcol { min-width: calc(87px + 2 * var(--cell-pad-x)); } /* the width of "Same direction" at 13 px */
+td.l, th.l { text-align: left; }
+td.up { background: var(--up); } td.down { background: var(--down); }
+td.hsle { background: var(--hsle); } td.hsjd { background: var(--hsjd); } /* SLE vs SjD: tints of the disease colours, set by the script */
+td.deg { font-weight: bold; }
+tr.click { cursor: pointer; } tr.click:hover td { background-color: #f3f3f3; }
+/* rows of the gene shown in the right column: a 2 px black frame around the row, drawn inside the cells (inset shadows:
+   no change of layout, background or shading) */
+tr.sel td { box-shadow: inset 0 2px 0 #000, inset 0 -2px 0 #000; }
+tr.sel td:first-child { box-shadow: inset 0 2px 0 #000, inset 0 -2px 0 #000, inset 2px 0 0 #000; }
+tr.sel td:last-child { box-shadow: inset 0 2px 0 #000, inset 0 -2px 0 #000, inset -2px 0 0 #000; }
+tr.click:focus { outline: 1px dotted #000; }
+
+/* narrower windows: blocks stack, nothing is cut and no page scrolls sideways */
+@media (max-width: 1100px) {
+  .hometop, .cols.pathways, .cols.composition { grid-template-columns: minmax(0, 1fr); }
+  .degrid { grid-template-columns: minmax(0, 1fr); }
+  .cols.pathways .pwtable { margin-top: 0; }
+}
+@media (max-width: 760px) {
+  .cards, .genecol .pair { grid-template-columns: minmax(0, 1fr); }
+  .figures { gap: 12px 28px; }
+}
