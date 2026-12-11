@@ -22,7 +22,7 @@ FROM bioconductor/bioconductor_docker@sha256:821dbf9ac119eac41f177531c7ca8fc7084
 
 LABEL maintainer="David Nunez"
 LABEL description="autoimmune-atlas analysis environment (final): R 4.6.1, Bioconductor 3.23, Python 3.12, cellsnp-lite 1.2.3, vireoSNP 0.5.9"
-LABEL org.opencontainers.image.source="https://github.com/Davidn1095/sle-sjd-atlas"
+LABEL org.opencontainers.image.source="https://github.com/GENyO-BioInformatics/sle-sjd-atlas"
 LABEL atlas.version="atlas-final-2026.10"
 
 # R_LIBS_USER and PYTHONNOUSERSITE keep host-side libraries out of the search path; R_ENVIRON_USER and

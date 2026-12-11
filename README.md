@@ -1,12 +1,12 @@
 # sle-sjd-atlas
 
-Code for the analyses in "A single-cell atlas and results explorer for the cell-type-resolved comparison of systemic lupus erythematosus and Sjögren's disease" (Núñez-Nepomuceno et al., in preparation).
+Code for the analyses in "A computational framework and single-cell atlas explorer for the cell-type-resolved comparison of systemic lupus erythematosus and Sjögren's disease" (Núñez-Nepomuceno et al., in preparation).
 
 Public single-cell RNA-seq datasets of peripheral blood mononuclear cells from systemic lupus erythematosus (SLE) and Sjögren's disease (SjD), each with its own healthy controls, are integrated into one atlas. Cell-type composition, gene expression and pathway enrichment are compared between each disease and its controls and between the two diseases.
 
 ## Explorer
 
-The results can be browsed with the atlas explorer at https://davidn1095.github.io/sle-sjd-atlas/: gene expression on the UMAP, differential expression per cell type, pathway enrichment and cell-type composition. Its code is in `explorer/` (see `explorer/README.md`); the built site is published on the `gh-pages` branch.
+The results can be browsed with the atlas explorer at https://genyo-bioinformatics.github.io/sle-sjd-atlas/: gene expression on the UMAP, differential expression per cell type, pathway enrichment and cell-type composition. Its code is in `explorer/` (see `explorer/README.md`); the built site is published on the `gh-pages` branch.
 
 ## Data
 
@@ -26,4 +26,4 @@ The scripts in `pipeline_py/` are numbered in the order they run, from data inpu
 
 ## Citation
 
-Núñez-Nepomuceno D, Liñares-Blanco J, Martín-Gómez A, Alarcón-Riquelme ME, Carmona-Sáez P. A single-cell atlas and results explorer for the cell-type-resolved comparison of systemic lupus erythematosus and Sjögren's disease. In preparation.
+Núñez-Nepomuceno D, Liñares-Blanco J, Martín-Gómez A, Alarcón-Riquelme ME, Carmona-Sáez P. A computational framework and single-cell atlas explorer for the cell-type-resolved comparison of systemic lupus erythematosus and Sjögren's disease. In preparation.
